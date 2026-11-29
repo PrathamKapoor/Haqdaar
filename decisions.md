@@ -34,7 +34,7 @@ Root cause: Original client enabled the retry button only when ephemeral reply s
 Regression test: checks/browser.py covers normal review and receipt; lost-response reload also verified without duplicate submission.
 Files: infra/probe.yaml, infra/handler.mjs, operations.md, checks/browser.py, contract.md, domain.mjs, contract.test.mjs, public/app.js, public/index.html, decisions.md, flow.md, handoff.md
 D-005: Freeze local vertical-slice evidence and release coverage
-Date / phase / commit: 2026-11-29, handoff, uncommitted
+Date / phase / commit: 2026-11-29, handoff, e08da4af07d36b1542bb792c06fd29e2500d1fb2
 Context: Exact integration SHA was available after the implementation commit.
 Decision: Record clean-clone replay and separate every feature's local evidence from the remaining acceptance work in delivery.md.
 Why: A deterministic fixture score cannot establish user or institution outcomes.
@@ -42,7 +42,7 @@ Alternatives considered: none
 Consequences: Later reviews must name a candidate SHA and independent checks.
 Files: decisions.md, flow.md, handoff.md, delivery.md
 D-006: Reject unknown domain actions and normalize receipt retries
-Date / phase / commit: 2026-11-29, candidate review, uncommitted
+Date / phase / commit: 2026-11-29, candidate review, e08da4af07d36b1542bb792c06fd29e2500d1fb2
 Context: Independent inspection found direct domain misuse could create a submission, and an ignored receipt field could make a retry conflict.
 Decision: Validate action names and make acknowledgment idempotency signatures bind only claim and action.
 Why: HTTP routes were guarded, but domain.mjs is also a public internal API. Regression added for both defects.

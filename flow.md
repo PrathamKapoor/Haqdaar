@@ -45,4 +45,4 @@ GET /api/source/death-v1 checks the current session before serving the image. Or
 ## Changes in this session (review repairs)
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
-|Review repairs|Filter absent DOM nodes, link source image and make domain retries strict|public/app.js, domain.mjs, contract.test.mjs|uncommitted|D-006|
+|Review repairs|Filter absent DOM nodes, link source image and make domain retries strict|public/app.js, domain.mjs, contract.test.mjs|e08da4af07d36b1542bb792c06fd29e2500d1fb2|D-006|
