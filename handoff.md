@@ -1,25 +1,37 @@
 # Project Handoff
+
 ## Current Phase
-Phase 1 partial. Local contract baseline.
+Phase 2 local vertical slice verified for the fixed structured notice. Phases 1 and 3 partial. Public demo and operational release open.
+
 ## Work Completed
-Inspected empty directory and established synthetic case contract.
+Read the supplied literature review. Implemented two independent recipient histories for one fictitious family, four deterministic request outcomes, original evidence text, versioned reply export, simulated record and receipt. The retry control preserves its original operation across same-tab reload.
+
 ## Files Changed
-contract.md, .gitignore and three continuity files.
+contract.md freezes formats. domain.mjs computes outcomes and records manifests. server.mjs checks sessions and serves API and files. public/index.html, public/app.js and public/style.css implement the browser experience. contract.test.mjs and checks/browser.py exercise HTTP, rules and browser workflows. benchmark.mjs scores synthetic labels. ocr.mjs and fixtures/death-v1.png implement an English fixture extraction probe. infra/handler.mjs and infra/probe.yaml define a private AWS processing probe. README.md, operations.md, decisions.md and flow.md document operation. .gitignore excludes private orchestration. The owner supplied Haqdaar_Literature_Review.md separately.
+
 ## Current Architecture / State
-Planned Node HTTP API with separate static client.
+Single loopback Node process, 128 session limit, one-hour expiry, reviewed synthetic evidence. Server-side events bind selected items, policy and actual reply text to a destination. Text downloads are editable. The optional English OCR probe returns unreviewed words. No persistent estate data, partner API or public hosting exists.
+
 ## Decisions Made
-D-001.
+D-001 through D-004. Preserve scoped manifests, source uncertainty, manual fallback and original request wording. The California heir route provides an independent comparison.
+
 ## Requirements and Constraints
-F01-F14. Scoped synthetic inputs. Separate release authorization.
+F01–F14 remain overall scope. Keep all UI changes with the assigned UI owner, use medium effort and plan-mode reviews. Preserve the owner's source file. Keep release, real data and sharing under separate authorization.
+
 ## Testing and Verification
-Git identity checked. Scoped write/read probe returned its marker. No product tests at baseline.
+node --test contract.test.mjs returned 4 pass, 0 fail. node benchmark.mjs scored 16/16 on authored labels, type-only checklist 6/16. python checks/browser.py completed Chromium download inspection, lost-response/reload retry without duplicate event, recorded receipt, claim switch and phone width. Local OCR read the synthetic name and a missing executable returned manual. Private probe handler returned 200 for rao-v1 and 400 for invalid input. cfn-lint was invoked on the private probe template. No live OCR, public AWS, screen-reader or institution acceptance verified.
+
 ## Known Issues / Risks
-Literature review absent from checkout. Remote lookup returned Repository not found.
+STS reported expired AWS login. Remote lookup did not identify a repository. Source review dates are known; effective dates and complete applicability are unresolved. Synthetic labels have no independent clinical, legal or institutional validation. External screenshot child was not launched by the read-only supervisor.
+
 ## Unfinished Work
-Application, verification, operations and release gates.
+F01 role onboarding; F02 private memberships; F03 discovery; F04 intake, corrections and multilingual assessment; F05 immutable historical pack review; F06 expanded role-specific filing; F07 verified acknowledgments; F08 request amendments and corrections; F09 editable responses, accessible print and delivery controls; F10 partner queue; F11 issuer/consent; F12 screen-reader and reviewed locales; F13 lifecycle and restore; F14 official-material human comparison and timed judge run. Full release packet, production and AWS browser demonstration open.
+
 ## Next Subphase
-Implement and verify the contract.
+Extend the notice workflow with immutable amendments and evidence corrections. Verify stale replies and unchanged prior manifests end to end. Commission source review and independent labels. Re-check owner authorization and account availability before any deployment.
+
 ## Critical Context
-Export, manual submission, receipt and acceptance are distinct.
+The demonstration records a family's simulated history. Official institutions make real decisions. The private Lambda probe cannot host the website. Free-route names, local credentials and subscriptions do not prove public deployment eligibility.
+
 ## Agent Instructions
-Read continuity documents and inspect actual checkout before editing.
+Read the three continuity files and inspect Git/worktree state first. Re-run Node and browser checks. Review the supplied literature document before designing the human comparison. Keep private prompts, screenshots and provider logs excluded. Never infer an approval from a successful export.

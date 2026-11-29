@@ -1,0 +1,52 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private synthetic fixture reconciliation probe. Invoke only with a scoped IAM principal.
+Parameters:
+  ArtifactBucket:
+    Type: String
+  ArtifactKey:
+    Type: String
+  ArtifactVersion:
+    Type: String
+Resources:
+  ProbeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ProbeLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt ProbeLogGroup.Arn
+  ProbeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 3
+  Probe:
+    Type: AWS::Lambda::Function
+    Properties:
+      Role: !GetAtt ProbeRole.Arn
+      Runtime: nodejs22.x
+      Handler: infra/handler.handler
+      MemorySize: 128
+      Timeout: 5
+      ReservedConcurrentExecutions: 1
+      LoggingConfig:
+        LogGroup: !Ref ProbeLogGroup
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+        S3ObjectVersion: !Ref ArtifactVersion
+Outputs:
+  ProbeName:
+    Value: !Ref Probe

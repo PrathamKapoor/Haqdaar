@@ -4,3 +4,5 @@ POST /api/start with {} creates an isolated cookie session or replaces it. GET /
 Fixture v1: fictitious Mira Rao (deceased), Tara Rao (claimant). SBI single deposit registered nominee route: death revision already supplied, signed claim form missing, unspecified authority needs clarification, claimant identity reviewed and ready. California Controller heir claim: same death revision ready, no prior submission. Pack review date 2026-11-29, applicability limited to examples, effective dates unknown.
 SBI https://sbi.bank.in/en/web/personal-banking/information-services/deceased-settlement
 California https://sco.ca.gov/upd_claim_filinginstr_heirs.html
+
+The submission event stores the exact itemized reply, its policy, reviewed revisions, timestamp and synthetic actor. Replaying an identical mutation key within the same session returns current state without appending an event. Reusing it with changed input conflicts. Clarification and missing items can be included as text without any attachments. The synthetic receipt explicitly names its submission. Only the training image has an original binary in this slice.

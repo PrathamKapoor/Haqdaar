@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Haqdaar — synthetic claims demonstration</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <div class="banner" role="note">
+    <strong>Synthetic demonstration.</strong> Every person, claim and document here is fictitious. Nothing is sent to any bank or government office.
+  </div>
+
+  <header class="top">
+    <div class="wrap top-inner">
+      <p class="brand"><span class="brand-mark" aria-hidden="true">H</span> Haqdaar</p>
+      <p class="meta" id="version-label" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <!-- Intro / start -->
+    <section id="intro" class="card intro" aria-labelledby="intro-title">
+      <h1 id="intro-title">Reconcile what each institution still needs</h1>
+      <p class="lead">A self-guided walkthrough of a fictitious estate claim. You will see what is already supplied, what is missing and what needs clarification — then prepare an itemised reply, review its exact text, and log a simulated submission and receipt inside the demo.</p>
+      <ol class="guide">
+        <li><span>Review</span> the fictitious family, claims and evidence.</li>
+        <li><span>Select</span> the items to answer for one claim. Only open items are pre-selected; attachments are included only if you tick them.</li>
+        <li><span>Prepare</span> the itemised reply text and confirm you reviewed it and its attachments.</li>
+        <li><span>Record</span> a simulated submission. Nothing is sent anywhere.</li>
+        <li><span>Receipt</span>: record a simulated receipt for the latest submission.</li>
+      </ol>
+      <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
+      <noscript><p class="alert">This demo needs JavaScript to load the synthetic case.</p></noscript>
+      <button type="button" id="start-btn" class="btn primary">Start synthetic demo</button>
+    </section>
+
+    <!-- Case workspace -->
+    <div id="workspace" hidden>
+      <section class="card" aria-labelledby="family-title">
+        <div class="section-head">
+          <h2 id="family-title">Case overview</h2>
+          <button type="button" id="restart-btn" class="btn ghost small-btn">Restart demo</button>
+        </div>
+        <p id="family-name" class="lead"></p>
+        <ul id="people" class="people" aria-label="People in this fictitious case"></ul>
+        <div id="summary" class="summary" aria-label="Status summary across all claims"></div>
+      </section>
+
+      <!-- F08 reconcile items · F09 reply · F12 accessibility (keyboard tabs, focus restore, live announcements) -->
+      <section aria-labelledby="claims-title" class="claims-section" data-feature="F08 F09 F12">
+        <h2 id="claims-title" class="section-title">Claims</h2>
+        <p class="small">Use the arrow keys, Home and End to move between claims. Statuses are this demo’s reconciliation, not confirmations from any institution.</p>
+        <div id="claim-tabs" class="tabs" role="tablist" aria-label="Claims"></div>
+        <div id="claim-panel" class="card panel" role="tabpanel" tabindex="0"></div>
+      </section>
+
+      <section class="card" aria-labelledby="evidence-title">
+        <h2 id="evidence-title">Evidence on file</h2>
+        <p class="small">Original fictitious documents provided by the demo case, shown verbatim. Each requirement row also shows the exact text of its linked evidence.</p>
+        <div id="evidence" class="evidence"></div>
+      </section>
+
+      <section class="card" aria-labelledby="sources-title">
+        <h2 id="sources-title">Official sources</h2>
+        <p class="small">These links open external official guidance in a new tab. Haqdaar is not affiliated with these institutions and does not submit anything to them. The pages were reviewed on 2026-11-29; they may have changed since, their effective dates are unknown, and they are applied here only to the fictitious examples. Do not contact these institutions about this demo case.</p>
+        <ul id="sources" class="sources"></ul>
+      </section>
+    </div>
+
+    <section class="card limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">Limitations</h2>
+      <ul>
+        <li>All data is synthetic. Mira Rao and Tara Rao are fictitious; any resemblance to real people is coincidental.</li>
+        <li>Policy pack reviewed 2026-11-29. Applicability is limited to the examples shown, and effective dates of the underlying rules are unknown.</li>
+        <li>This is not legal or financial advice. Always confirm requirements with the institution using its official guidance.</li>
+        <li>No live submission happens. “Record simulated submission” and “Record simulated receipt” only log simulated events inside this demo. Do not send the downloaded text to anyone.</li>
+        <li>A receipt is tied to the submission it names; only a receipt for the latest submission completes a claim’s cycle.</li>
+        <li>An unconfirmed submission or receipt can be retried, even after reloading this tab: the identical request and key are resent, so it cannot be recorded twice. Closing the tab or restarting the demo discards it.</li>
+        <li>Statuses, evidence links and manifests come from the demo case service; this page does not decide them.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Haqdaar synthetic demonstration · no real inputs · loopback only</p>
+  </footer>
+</body>
+</html>
