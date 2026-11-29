@@ -1,0 +1,10 @@
+.private/
+.worktrees/
+.env*
+!.env.example
+*.sqlite*
+*.log
+node_modules/
+paper/
+research/
+*.tex
