@@ -651,7 +651,7 @@
     const notice = state.notice[claim.id];
     const stale = state.stale[claim.id];
 
-    panel.replaceChildren(
+    panel.replaceChildren(...[
       el('header', { class: 'claim-head' },
         el('h3', null, claim.institution),
         el('p', { class: 'claim-role' }, claim.role),
@@ -670,7 +670,7 @@
       renderRecord(claim, flags, reply, replyCurrent),
       renderTimeline(claim, flags),
       renderRelatedEvidence(claim)
-    );
+    ].filter((c) => c !== null && c !== undefined && c !== false));
   }
 
   function renderSteps(claim, flags, sel, replyCurrent) {
@@ -933,6 +933,9 @@
         el('h3', { id: `evt-${e.id}` }, e.title),
         el('p', { class: 'small' }, 'Subject: ', subjectLabel(e.subject), ' · Evidence ID ', mono(e.id)),
         el('blockquote', null, e.text),
+        e.sourcePath === '/api/source/death-v1'
+          ? el('p', { class: 'small' }, el('a', { href: '/api/source/death-v1', target: '_blank', rel: 'noopener noreferrer' }, 'Open protected original (PNG)'))
+          : null,
         el('p', { class: 'small' }, el('a', { href: '#claim-panel', onclick: () => setTimeout(() => focusEl('claim-panel'), 0) }, 'Back to claims')),
         el('p', { class: 'stamp', 'aria-hidden': 'true' }, 'SPECIMEN · FICTITIOUS')))
       : [el('p', { class: 'small' }, 'No evidence in this case.')]));

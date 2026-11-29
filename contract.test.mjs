@@ -39,8 +39,18 @@ test('HTTP rejects unauthenticated access, isolates sessions and revokes reset c
  const start=async()=> (await post('start',{})).headers.get('set-cookie').split(';')[0];
  assert.equal((await get('')).status,401);
  assert.equal((await post('start',{person:'sample'})).status,400);
+ const foreign=await fetch(url+'/api/start',{method:'POST',headers:{'content-type':'application/json',origin:'https://example.invalid'},body:'{}'});
+ assert.equal(foreign.status,403);
+ assert.equal((await post('start',{extra:'x'.repeat(9000)})).status,413);
  const a=await start(), b=await start();
  assert.notEqual(a,b);
+ for(const [route,body,expected] of [
+   ['reply',{claim:'unknown',items:['death'],version:1},400],
+   ['record',{claim:'sbi',items:['death','death'],version:1,key:'repeat'},400],
+   ['ack',{claim:'california',version:1,key:'early'},409],
+   ['reply',{claim:'sbi',items:['death'],version:0},409]
+ ]) assert.equal((await post(route,body,a)).status,expected);
+ assert.equal((await (await get(a)).json()).version,1);
  assert.equal((await fetch(url+'/api/source/death-v1')).status,401);
  const source=await fetch(url+'/api/source/death-v1',{headers:{cookie:a}});
  assert.match(source.headers.get('content-type'),/image\/png/);
@@ -50,4 +60,13 @@ test('HTTP rejects unauthenticated access, isolates sessions and revokes reset c
  assert.equal((await post('start',{},a)).status,200);
  assert.equal((await get(a)).status,401);
  assert.equal((await get(b)).status,200);
+});
+test('unknown domain actions and replayed receipts remain idempotent',()=>{
+ const state=createCase();
+ assert.throws(()=>act(state,'preview',{claim:'sbi',version:1,items:['death'],key:'bad'}),{status:400});
+ const ack={claim:'sbi',version:1,key:'receipt-1'};
+ act(state,'ack',ack);
+ act(state,'ack',{...ack,version:999,items:['ignored']});
+ assert.equal(state.version,2);
+ assert.equal(state.history.sbi.filter(event=>event.kind==='receipt').length,1);
 });

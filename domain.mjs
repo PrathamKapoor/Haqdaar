@@ -45,10 +45,11 @@ export function snapshot(state){
 }
 function fail(status,message){throw Object.assign(new Error(message),{status});}
 export function act(state,action,input){
+  if(!['reply','record','ack'].includes(action)) fail(400,'Unknown action');
   const claim=snapshot(state).claims.find(c=>c.id===input.claim);
   if(!claim) fail(400,'Unknown claim');
   const write=action!=='reply';
-  const signature=JSON.stringify([action,input.claim,input.version,input.items]);
+  const signature=action==='ack'?JSON.stringify([action,input.claim]):JSON.stringify([action,input.claim,input.items]);
   if(write){
     if(typeof input.key!=='string'||!input.key.length||input.key.length>100) fail(400,'Retry key required');
     const previous=state.keys.get(input.key);

@@ -7,7 +7,7 @@ Alternatives considered: Bank of Canada comparison. California publishes heir-sp
 Consequences: Effective dates and full route coverage require further review. Keep worker evidence private.
 Files: contract.md, decisions.md, flow.md, handoff.md, .gitignore
 D-002: Run synthetic claim reconciliation on loopback with isolated sessions
-Date / phase / commit: 2026-11-29, vertical slice, uncommitted
+Date / phase / commit: 2026-11-29, vertical slice, 8c3d3184e55cadbf7fc2ff4c1703ee6d9068cc4d
 Context: First browser journey requires recipient-specific provenance and a reviewable export.
 Decision: Add domain.mjs createCase, snapshot and act with exact revision IDs, subject/type matching, recipient manifests, version guards and replay keys. Add server.mjs local JSON service, 8 KiB body limit, expiring cookie sessions and fixed static file allowlist. Add the dedicated client and tests.
 Why: Static documents alone cannot exercise retries, isolation or stale versions. Four Node tests passed before the session expiration addition.
@@ -15,7 +15,7 @@ Alternatives considered: Persistent database deferred until membership and resto
 Consequences: Demo state expires and process restarts discard it. Local synthetic use only.
 Files: domain.mjs, server.mjs, public/index.html, public/app.js, public/style.css, contract.test.mjs, README.md, decisions.md, flow.md, handoff.md
 D-003: Exercise conflict and provenance with a deterministic research fixture
-Date / phase / commit: 2026-11-29, vertical slice, uncommitted
+Date / phase / commit: 2026-11-29, vertical slice, 8c3d3184e55cadbf7fc2ff4c1703ee6d9068cc4d
 Context: Literature review prioritizes correct next actions and appropriate abstention.
 Decision: Factor reconcile() and add benchmark.mjs with 16 authored cases. Expose a single original training image behind the demo session and use bounded local OCR in ocr.mjs.
 Why: Actual English OCR yielded the expected fictitious name. A missing provider yielded manual review. Labels exercise old revisions, wrong subjects, ambiguous and disputed assertions.
@@ -23,7 +23,7 @@ Alternatives considered: Live cloud OCR requires account and service verificatio
 Consequences: Fixture-only extraction cannot establish accuracy on claimant uploads. Provider output never creates a reviewed fact.
 Files: fixtures/death-v1.png, ocr.mjs, domain.mjs, benchmark.mjs, server.mjs, README.md, decisions.md, flow.md, handoff.md
 D-004: Record exact reply text and prepare a private AWS fixture probe
-Date / phase / commit: 2026-11-29, local integration, uncommitted
+Date / phase / commit: 2026-11-29, local integration, 8c3d3184e55cadbf7fc2ff4c1703ee6d9068cc4d
 Context: The review found that a refreshed client could lose its original retry payload and UI language encouraged live handoff of synthetic documents.
 Decision: Integrate the reviewed reply client with persistent retry inputs, row-level evidence and explicit simulation language. Record item answers and prior references. Provide an isolated private processing template, operational notes and repeatable browser check.
 Why: The AWS session is expired. Processing behavior can be verified locally without exposing a public service or collecting real data.
@@ -33,3 +33,22 @@ Symptom: Pending retry became unavailable after reload when prepared reply state
 Root cause: Original client enabled the retry button only when ephemeral reply state existed.
 Regression test: checks/browser.py covers normal review and receipt; lost-response reload also verified without duplicate submission.
 Files: infra/probe.yaml, infra/handler.mjs, operations.md, checks/browser.py, contract.md, domain.mjs, contract.test.mjs, public/app.js, public/index.html, decisions.md, flow.md, handoff.md
+D-005: Freeze local vertical-slice evidence and release coverage
+Date / phase / commit: 2026-11-29, handoff, uncommitted
+Context: Exact integration SHA was available after the implementation commit.
+Decision: Record clean-clone replay and separate every feature's local evidence from the remaining acceptance work in delivery.md.
+Why: A deterministic fixture score cannot establish user or institution outcomes.
+Alternatives considered: none
+Consequences: Later reviews must name a candidate SHA and independent checks.
+Files: decisions.md, flow.md, handoff.md, delivery.md
+D-006: Reject unknown domain actions and normalize receipt retries
+Date / phase / commit: 2026-11-29, candidate review, uncommitted
+Context: Independent inspection found direct domain misuse could create a submission, and an ignored receipt field could make a retry conflict.
+Decision: Validate action names and make acknowledgment idempotency signatures bind only claim and action.
+Why: HTTP routes were guarded, but domain.mjs is also a public internal API. Regression added for both defects.
+Alternatives considered: none
+Consequences: Receipt retries may vary by version but cannot create duplicate events for a single key.
+Symptom: Unknown action could record a submission. Receipt retry with extra ignored items could conflict.
+Root cause: Missing action allowlist and retry signature bound to an unused property.
+Regression test: contract.test.mjs, unknown domain actions and replayed receipts remain idempotent.
+Files: domain.mjs, contract.test.mjs, public/app.js, README.md, decisions.md, flow.md, handoff.md

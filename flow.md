@@ -16,7 +16,7 @@ public/app.js calls the API from the browser. Reply text downloads without mutat
 ## Changes in this session (vertical slice)
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
-|Local demo|Add HTTP service, recipient reconciliation, reviewed reply client and verification|server.mjs, domain.mjs, public/, contract.test.mjs, README.md, handoff.md|uncommitted|D-002|
+|Local demo|Add HTTP service, recipient reconciliation, reviewed reply client and verification|server.mjs, domain.mjs, public/, contract.test.mjs, README.md, handoff.md|8c3d3184e55cadbf7fc2ff4c1703ee6d9068cc4d|D-002|
 ## 3. Fixture extraction and evaluation
     extractFixture()                     ocr.mjs       open fixtures/death-v1.png and hash original bytes
     └─ execFile()                        node:child_process   bounded English OCR, returning words and rectangles or manual fallback
@@ -28,7 +28,7 @@ GET /api/source/death-v1 checks the current session before serving the image. Or
 ## Changes in this session (research fixture)
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
-|Evidence and evaluation|Add fixed OCR path and deterministic comparison|fixtures/death-v1.png, ocr.mjs, domain.mjs, benchmark.mjs, server.mjs, README.md|uncommitted|D-003|
+|Evidence and evaluation|Add fixed OCR path and deterministic comparison|fixtures/death-v1.png, ocr.mjs, domain.mjs, benchmark.mjs, server.mjs, README.md|8c3d3184e55cadbf7fc2ff4c1703ee6d9068cc4d|D-003|
 ## 4. Synthetic deployment probe
     handler()                          infra/handler.mjs     guard fixture selector
     ├─ createCase()                    domain.mjs            allocate isolated case
@@ -37,4 +37,12 @@ GET /api/source/death-v1 checks the current session before serving the image. Or
 ## Changes in this session (integration)
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
-|Integration|Record replies, review source at item level, prepare private fixture probe and repeat browser checks|infra/, operations.md, checks/browser.py, domain.mjs, public/, contract.md, contract.test.mjs|uncommitted|D-004|
+|Integration|Record replies, review source at item level, prepare private fixture probe and repeat browser checks|infra/, operations.md, checks/browser.py, domain.mjs, public/, contract.md, contract.test.mjs|8c3d3184e55cadbf7fc2ff4c1703ee6d9068cc4d|D-004|
+## Changes in this session (local verification)
+|Area|Change|Files|Commit|Decision|
+|---|---|---|---|---|
+|Handoff|Record exact candidate, clean-clone verification and remaining acceptance by feature|delivery.md, decisions.md, handoff.md, flow.md|documentation checkpoint|D-005|
+## Changes in this session (review repairs)
+|Area|Change|Files|Commit|Decision|
+|---|---|---|---|---|
+|Review repairs|Filter absent DOM nodes, link source image and make domain retries strict|public/app.js, domain.mjs, contract.test.mjs|uncommitted|D-006|
