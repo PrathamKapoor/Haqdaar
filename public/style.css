@@ -154,8 +154,8 @@ main { outline: none; }
 .intro-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s5); }
 .intro-panel h1 { font-size: 28px; margin-bottom: var(--s3); }
 .guide { counter-reset: g; list-style: none; padding: 0; margin: var(--s4) 0; display: grid; gap: var(--s2); }
-.guide li { counter-increment: g; display: grid; grid-template-columns: 28px 1fr; gap: var(--s3); align-items: baseline; padding: var(--s2) 0; border-top: 1px solid var(--line); font-size: var(--fs-support); }
-.guide li::before { content: counter(g, decimal-leading-zero); font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.guide li { counter-increment: g; position: relative; padding: var(--s2) 0 var(--s2) 40px; border-top: 1px solid var(--line); font-size: var(--fs-support); line-height: var(--lh); }
+.guide li::before { content: counter(g, decimal-leading-zero); position: absolute; left: 0; top: calc(var(--s2) + 2px); font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
 .guide span { font-weight: 600; }
 .intro-actions { display: grid; gap: var(--s2); margin: var(--s4) 0; }
 .ws-entry { border-top: 1px solid var(--line); margin-top: var(--s5); padding-top: var(--s4); display: grid; gap: var(--s3); }
@@ -409,9 +409,9 @@ main { outline: none; }
   .sb-close, .sb-open, .sb-backdrop { display: none !important; }
   .top { padding: var(--s2) var(--s6); }
   .overview-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; }
-  .intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .intro-visual {
-    display: flex; flex-direction: column; justify-content: space-between; gap: var(--s5); padding: var(--s6);
+    position: sticky; top: 84px; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--s5); padding: var(--s6);
     background-color: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
     background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
     background-size: 32px 32px; background-position: -1px -1px;
