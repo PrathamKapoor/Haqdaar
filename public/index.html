@@ -1,97 +1,929 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="referrer" content="no-referrer">
-  <title>Haqdaar — synthetic claims demonstration</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Mumbai Dash 🛺</title>
+<!-- Three.js via classic script tag — works everywhere, no server needed -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a0a00;overflow:hidden;font-family:'Georgia',serif}
+canvas{display:block;width:100vw;height:100vh;position:absolute;top:0;left:0}
+
+/* ── HUD ── */
+#hud{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:10;
+}
+#topbar{
+  position:absolute;top:14px;left:14px;right:14px;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  gap:8px;flex-wrap:wrap;
+}
+.card{
+  background:linear-gradient(160deg,#f6e8c4,#edda9e);
+  border:3px solid #c9a760;border-radius:14px;
+  box-shadow:0 4px 0 #9e7820,0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);
+  padding:7px 16px;display:flex;align-items:center;gap:8px;
+}
+#lvlcard{font-size:13px;color:#7a4810;font-weight:900;white-space:nowrap;letter-spacing:.5px}
+#vpcard{font-size:14px;font-weight:900;color:#7a4810}
+#vpn{font-size:22px;color:#c04800;font-weight:900;min-width:24px;text-align:center}
+#livescard{gap:5px}
+.lh{font-size:22px;transition:opacity .3s}
+.lh.lost{opacity:.2}
+#timecard{gap:5px}
+#timelbl{font-size:11px;color:#7a4810;font-weight:900;letter-spacing:1px}
+#scorecard{flex-direction:column;align-items:flex-end;gap:1px;padding:6px 16px}
+#scorelbl{font-size:10px;letter-spacing:3px;color:#a07830;text-transform:uppercase}
+#scoreval{font-size:28px;color:#7a2800;font-weight:900;line-height:1}
+
+/* bottom control buttons */
+#ctrlbar{
+  position:absolute;bottom:18px;left:0;width:100%;
+  display:flex;justify-content:space-between;padding:0 18px;
+  pointer-events:all;
+}
+.cbtn{
+  background:linear-gradient(160deg,#f6e8c4,#e2cf92);
+  border:3px solid #c9a760;border-radius:13px;
+  box-shadow:0 4px 0 #9e7820,0 5px 15px rgba(0,0,0,.3);
+  width:66px;height:52px;font-size:24px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  user-select:none;-webkit-user-select:none;
+  transition:transform .1s,box-shadow .1s;
+}
+.cbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #9e7820}
+#cblg{display:flex;gap:10px}
+
+/* popup */
+#popup{
+  position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
+  font-size:28px;color:#ffe060;font-weight:900;
+  text-shadow:0 0 20px #ff8c00,0 2px 0 #7a3000;
+  pointer-events:none;opacity:0;transition:opacity .4s;
+  letter-spacing:2px;white-space:nowrap;
+}
+
+/* vada pav collect pop */
+.vpop{
+  position:absolute;font-size:22px;font-weight:900;color:#ff6800;
+  pointer-events:none;text-shadow:0 1px 6px #ffcc40;
+  animation:vpa .85s ease-out forwards;z-index:30;
+}
+@keyframes vpa{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-65px) scale(1.5)}
+}
+
+/* overlays */
+#vig{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(10,4,0,.52) 100%);
+  z-index:5;
+}
+#night{
+  position:absolute;inset:0;pointer-events:none;
+  background:rgba(5,10,45,0);z-index:4;transition:background 2.5s ease;
+}
+#spd{
+  position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .5s;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 44px,rgba(255,200,100,.04) 44px,rgba(255,200,100,.04) 46px);
+}
+
+/* loading screen */
+#loading{
+  position:absolute;inset:0;background:#1a0a00;z-index:50;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#e8a040;font-size:18px;letter-spacing:2px;
+}
+#loading-ico{font-size:64px;animation:spin 2s linear infinite}
+@keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+
+/* ── SCREENS ── */
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(16,6,1,.9);backdrop-filter:blur(12px);
+  z-index:40;transition:opacity .5s;
+}
+.screen.hidden{opacity:0;pointer-events:none}
+.sico{font-size:76px;margin-bottom:8px;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-13px)}}
+.stitle{
+  font-size:clamp(38px,8vw,76px);color:#ffe060;
+  text-shadow:0 0 40px #ff8c00,0 0 80px #ff450044,0 3px 0 #7a3000;
+  letter-spacing:3px;margin-bottom:6px;font-weight:900;
+}
+.ssub{
+  font-size:clamp(13px,2vw,17px);color:#d4a068;letter-spacing:1px;
+  margin-bottom:44px;text-align:center;max-width:440px;line-height:1.75;
+}
+.sbtn{
+  background:linear-gradient(135deg,#ff9200,#ff4700);
+  border:none;border-radius:50px;padding:15px 50px;
+  font-size:18px;color:#fff8e8;letter-spacing:3px;cursor:pointer;
+  pointer-events:all;text-transform:uppercase;font-weight:900;
+  box-shadow:0 0 30px #ff6a0055,0 5px 0 #b03000,0 8px 20px #0006;
+  transition:transform .12s,box-shadow .12s;font-family:inherit;
+}
+.sbtn:hover{transform:scale(1.07) translateY(-2px);box-shadow:0 0 50px #ff6a00aa,0 7px 0 #b03000}
+.sbtn:active{transform:scale(1.02) translateY(2px)}
+.crow{display:flex;gap:10px;align-items:center;margin-top:18px;color:#9a7048;font-size:12px;flex-wrap:wrap;justify-content:center}
+.kc{display:inline-block;background:rgba(255,200,100,.12);border:1.5px solid rgba(255,200,100,.3);border-radius:7px;padding:3px 10px;font-size:12px;color:#e0b060;font-weight:900}
+#fstats{display:flex;gap:22px;margin-bottom:30px;flex-wrap:wrap;justify-content:center}
+.sbox{background:rgba(255,200,100,.1);border:1.5px solid rgba(255,200,100,.22);border-radius:13px;padding:10px 20px;text-align:center}
+.sval{font-size:30px;color:#ffe060;font-weight:900}
+.slbl{font-size:11px;letter-spacing:2px;color:#a07040;text-transform:uppercase}
+
+/* error box */
+#errmsg{
+  position:absolute;bottom:0;left:0;right:0;background:#300;color:#f88;
+  padding:12px 18px;font-size:13px;z-index:100;display:none;
+}
+</style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to main content</a>
 
-  <div class="banner" role="note">
-    <strong>Synthetic demonstration.</strong> Every person, claim and document here is fictitious. Nothing is sent to any bank or government office.
+<!-- Loading spinner shown while Three.js CDN loads -->
+<div id="loading">
+  <div id="loading-ico">🛺</div>
+  <div style="margin-top:16px">Loading Mumbai...</div>
+</div>
+
+<div id="vig"></div>
+<div id="night"></div>
+<div id="spd"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="topbar">
+    <div class="card" id="lvlcard">🗺 MUMBAI DASH &nbsp;–&nbsp; LVL <span id="lvln">1</span></div>
+    <div class="card" id="vpcard"><span style="font-size:20px">🫓</span>&nbsp;<span id="vpn">0</span></div>
+    <div class="card" id="livescard">
+      <span class="lh" id="lh1">❤️</span>
+      <span class="lh" id="lh2">❤️</span>
+      <span class="lh" id="lh3">❤️</span>
+    </div>
+    <div class="card" id="timecard"><span id="ticon">☀️</span>&nbsp;<span id="timelbl">DAY</span></div>
+    <div class="card" id="scorecard">
+      <div id="scorelbl">Distance</div>
+      <div id="scoreval">0</div>
+    </div>
   </div>
-
-  <header class="top">
-    <div class="wrap top-inner">
-      <p class="brand"><span class="brand-mark" aria-hidden="true">H</span> Haqdaar</p>
-      <p class="meta" id="version-label" aria-live="polite"></p>
+  <div id="ctrlbar">
+    <div id="cblg">
+      <button class="cbtn" id="cbl">←</button>
+      <button class="cbtn" id="cbr">→</button>
     </div>
-  </header>
+    <button class="cbtn" id="cbf">⬆</button>
+  </div>
+  <div id="popup"></div>
+</div>
 
-  <main id="main" class="wrap" tabindex="-1">
-    <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="alert" class="alert" role="alert" hidden></div>
+<!-- Start screen -->
+<div class="screen" id="sstart">
+  <div class="sico">🛺</div>
+  <div class="stitle">MUMBAI DASH</div>
+  <div class="ssub">Drive through Mumbai's chaotic streets!<br>Dodge obstacles · Collect 🫓 Vada Pav · Survive the night</div>
+  <button class="sbtn" id="startbtn">CHALTE HAI! 🚦</button>
+  <div class="crow">
+    <span class="kc">← →</span> Lane &nbsp;
+    <span class="kc">A D</span> Lane &nbsp;
+    <span class="kc">↑ W</span> Hop
+  </div>
+</div>
 
-    <!-- Intro / start -->
-    <section id="intro" class="card intro" aria-labelledby="intro-title">
-      <h1 id="intro-title">Reconcile what each institution still needs</h1>
-      <p class="lead">A self-guided walkthrough of a fictitious estate claim. You will see what is already supplied, what is missing and what needs clarification — then prepare an itemised reply, review its exact text, and log a simulated submission and receipt inside the demo.</p>
-      <ol class="guide">
-        <li><span>Review</span> the fictitious family, claims and evidence.</li>
-        <li><span>Select</span> the items to answer for one claim. Only open items are pre-selected; attachments are included only if you tick them.</li>
-        <li><span>Prepare</span> the itemised reply text and confirm you reviewed it and its attachments.</li>
-        <li><span>Record</span> a simulated submission. Nothing is sent anywhere.</li>
-        <li><span>Receipt</span>: record a simulated receipt for the latest submission.</li>
-      </ol>
-      <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
-      <noscript><p class="alert">This demo needs JavaScript to load the synthetic case.</p></noscript>
-      <button type="button" id="start-btn" class="btn primary">Start synthetic demo</button>
-    </section>
+<!-- Game Over -->
+<div class="screen hidden" id="sgover">
+  <div style="font-size:66px;margin-bottom:8px">💥</div>
+  <div class="stitle" style="font-size:clamp(28px,5vw,54px)">ARREY BHAI!</div>
+  <div class="ssub">The rickshaw is done for today, yaar.</div>
+  <div id="fstats">
+    <div class="sbox"><div class="sval" id="fs1">0</div><div class="slbl">Distance</div></div>
+    <div class="sbox"><div class="sval" id="fs2">0</div><div class="slbl">Vada Pav 🫓</div></div>
+    <div class="sbox"><div class="sval" id="fs3">1</div><div class="slbl">Level</div></div>
+  </div>
+  <button class="sbtn" id="restartbtn">PHIR SE CHALO 🔄</button>
+</div>
 
-    <!-- Case workspace -->
-    <div id="workspace" hidden>
-      <section class="card" aria-labelledby="family-title">
-        <div class="section-head">
-          <h2 id="family-title">Case overview</h2>
-          <button type="button" id="restart-btn" class="btn ghost small-btn">Restart demo</button>
-        </div>
-        <p id="family-name" class="lead"></p>
-        <ul id="people" class="people" aria-label="People in this fictitious case"></ul>
-        <div id="summary" class="summary" aria-label="Status summary across all claims"></div>
-      </section>
+<div id="errmsg"></div>
 
-      <!-- F08 reconcile items · F09 reply · F12 accessibility (keyboard tabs, focus restore, live announcements) -->
-      <section aria-labelledby="claims-title" class="claims-section" data-feature="F08 F09 F12">
-        <h2 id="claims-title" class="section-title">Claims</h2>
-        <p class="small">Use the arrow keys, Home and End to move between claims. Statuses are this demo’s reconciliation, not confirmations from any institution.</p>
-        <div id="claim-tabs" class="tabs" role="tablist" aria-label="Claims"></div>
-        <div id="claim-panel" class="card panel" role="tabpanel" tabindex="0"></div>
-      </section>
+<script>
+// ── Wait for Three.js to load, then start ──────────────────────
+window.addEventListener('error', function(e){
+  document.getElementById('errmsg').style.display='block';
+  document.getElementById('errmsg').textContent='Error: '+e.message+' (line '+e.lineno+')';
+});
 
-      <section class="card" aria-labelledby="evidence-title">
-        <h2 id="evidence-title">Evidence on file</h2>
-        <p class="small">Original fictitious documents provided by the demo case, shown verbatim. Each requirement row also shows the exact text of its linked evidence.</p>
-        <div id="evidence" class="evidence"></div>
-      </section>
+window.onload = function() {
+  if(typeof THREE === 'undefined'){
+    document.getElementById('loading').innerHTML='<div style="color:#f88;font-size:16px;padding:20px;text-align:center">⚠️ Could not load Three.js CDN.<br>Please check your internet connection.</div>';
+    return;
+  }
+  document.getElementById('loading').style.display='none';
+  initGame();
+};
 
-      <section class="card" aria-labelledby="sources-title">
-        <h2 id="sources-title">Official sources</h2>
-        <p class="small">These links open external official guidance in a new tab. Haqdaar is not affiliated with these institutions and does not submit anything to them. The pages were reviewed on 2026-11-29; they may have changed since, their effective dates are unknown, and they are applied here only to the fictitious examples. Do not contact these institutions about this demo case.</p>
-        <ul id="sources" class="sources"></ul>
-      </section>
-    </div>
+function initGame() {
 
-    <section class="card limits" aria-labelledby="limits-title">
-      <h2 id="limits-title">Limitations</h2>
-      <ul>
-        <li>All data is synthetic. Mira Rao and Tara Rao are fictitious; any resemblance to real people is coincidental.</li>
-        <li>Policy pack reviewed 2026-11-29. Applicability is limited to the examples shown, and effective dates of the underlying rules are unknown.</li>
-        <li>This is not legal or financial advice. Always confirm requirements with the institution using its official guidance.</li>
-        <li>No live submission happens. “Record simulated submission” and “Record simulated receipt” only log simulated events inside this demo. Do not send the downloaded text to anyone.</li>
-        <li>A receipt is tied to the submission it names; only a receipt for the latest submission completes a claim’s cycle.</li>
-        <li>An unconfirmed submission or receipt can be retried, even after reloading this tab: the identical request and key are resent, so it cannot be recorded twice. Closing the tab or restarting the demo discards it.</li>
-        <li>Statuses, evidence links and manifests come from the demo case service; this page does not decide them.</li>
-      </ul>
-    </section>
-  </main>
+// ════════════════════════════════════════
+//  CONFIG  — tweak everything here
+// ════════════════════════════════════════
+var C = {
+  LANE_W    : 2.4,   NUM_LANES : 3,
+  GND_D     : 100,   GND_W     : 12,
+  ISPD      : 7,     MAXSPD    : 26,   SINC : 0.0018,
+  HOP_H     : 0.95,  HOP_DUR   : 0.21,
+  LANE_T    : 0.13,  PLY_Y     : 0.5,  INV_T: 2.0,
+  SPWN_Z    : -64,   DESP_Z    : 9,
+  SPWN_I    : 1.55,  MIN_GAP   : 0.5,
+  VP_CHANCE : 0.40,
+  TP_H      : 2.55,  STKSZ     : 1.9,
+  CAM_H     : 10,    CAM_BK    : 13,   CAM_FOV: 52,
+  CAM_LY    : 0.5,   CAM_LZ    : -6,
+  DAY_PTS   : 400,   NIGHT_PTS : 320,  LVL_PTS: 350,
+};
 
-  <footer class="wrap foot">
-    <p>Haqdaar synthetic demonstration · no real inputs · loopback only</p>
-  </footer>
+// ════════════════════════════════════════
+//  SCENE SETUP
+// ════════════════════════════════════════
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xffe4b0, 0.017);
+
+var camera = new THREE.PerspectiveCamera(C.CAM_FOV, window.innerWidth/window.innerHeight, 0.1, 250);
+camera.position.set(0, C.CAM_H, C.CAM_BK);
+camera.lookAt(0, C.CAM_LY, C.CAM_LZ);
+
+window.addEventListener('resize', function(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ════════════════════════════════════════
+//  LIGHTS
+// ════════════════════════════════════════
+var ambL = new THREE.AmbientLight(0xfff4e0, 1.0);
+scene.add(ambL);
+
+var sunL = new THREE.DirectionalLight(0xffcc88, 2.0);
+sunL.position.set(8, 18, 10);
+sunL.castShadow = true;
+sunL.shadow.mapSize.width = sunL.shadow.mapSize.height = 1024;
+sunL.shadow.camera.left = -25; sunL.shadow.camera.right = 25;
+sunL.shadow.camera.top  =  25; sunL.shadow.camera.bottom = -25;
+sunL.shadow.camera.far  = 100; sunL.shadow.bias = -0.001;
+scene.add(sunL);
+
+var moonL = new THREE.DirectionalLight(0x8899ff, 0);
+moonL.position.set(-8, 14, 6);
+scene.add(moonL);
+
+scene.add(new THREE.HemisphereLight(0xffeedd, 0xd4a860, 0.5));
+
+// ════════════════════════════════════════
+//  SKY (gradient sphere)
+// ════════════════════════════════════════
+var skyGeo = new THREE.SphereGeometry(110, 16, 8);
+var skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: {
+    tD:    { value: new THREE.Color(0xffca78) },
+    bD:    { value: new THREE.Color(0xffe0a0) },
+    tN:    { value: new THREE.Color(0x030812) },
+    bN:    { value: new THREE.Color(0x07102a) },
+    blend: { value: 0.0 }
+  },
+  vertexShader: [
+    'varying vec3 vP;',
+    'void main(){',
+    '  vP=(modelMatrix*vec4(position,1.)).xyz;',
+    '  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);',
+    '}'
+  ].join('\n'),
+  fragmentShader: [
+    'uniform vec3 tD,bD,tN,bN; uniform float blend; varying vec3 vP;',
+    'void main(){',
+    '  float h=normalize(vP+vec3(0,6,0)).y;',
+    '  vec3 day=mix(bD,tD,clamp(pow(max(h,0.),.6),0.,1.));',
+    '  vec3 night=mix(bN,tN,clamp(pow(max(h,0.),.4),0.,1.));',
+    '  gl_FragColor=vec4(mix(day,night,blend),1.);',
+    '}'
+  ].join('\n'),
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+// ════════════════════════════════════════
+//  GROUND (scrolling road)
+// ════════════════════════════════════════
+var gndCanvas = document.createElement('canvas');
+gndCanvas.width = gndCanvas.height = 512;
+var gc = gndCanvas.getContext('2d');
+// Asphalt base
+gc.fillStyle = '#787060'; gc.fillRect(0,0,512,512);
+// Noise
+for(var ni=0;ni<1200;ni++){
+  gc.fillStyle='rgba(0,0,0,'+(Math.random()*.07)+')';
+  gc.fillRect(Math.random()*512,Math.random()*512,Math.random()*5+1,Math.random()*2+1);
+}
+// Cardboard kerb strips
+gc.fillStyle='#d8c898'; gc.fillRect(0,0,512,48); gc.fillRect(0,464,512,48);
+// Kerb grid
+gc.strokeStyle='#bfa870'; gc.lineWidth=1;
+for(var gi=0;gi<=512;gi+=64){
+  gc.beginPath(); gc.moveTo(gi,0); gc.lineTo(gi,48); gc.stroke();
+  gc.beginPath(); gc.moveTo(gi,464); gc.lineTo(gi,512); gc.stroke();
+}
+for(var gy=0;gy<48;gy+=12){
+  gc.beginPath(); gc.moveTo(0,gy); gc.lineTo(512,gy); gc.stroke();
+  gc.beginPath(); gc.moveTo(0,464+gy); gc.lineTo(512,464+gy); gc.stroke();
+}
+// Lane dashes
+gc.setLineDash([26,20]); gc.strokeStyle='rgba(255,255,255,.75)'; gc.lineWidth=5;
+[512/3,512*2/3].forEach(function(lx){
+  gc.beginPath(); gc.moveTo(lx,0); gc.lineTo(lx,512); gc.stroke();
+});
+gc.setLineDash([]);
+
+var gndTex = new THREE.CanvasTexture(gndCanvas);
+gndTex.wrapS = gndTex.wrapT = THREE.RepeatWrapping;
+gndTex.repeat.set(1.5, 18);
+
+// Curved ground plane
+var gndGeo = new THREE.PlaneGeometry(C.GND_W, C.GND_D, 20, 60);
+var gndPos = gndGeo.attributes.position;
+for(var vi=0; vi<gndPos.count; vi++){
+  gndPos.setY(vi, gndPos.getY(vi) + 0.009 * gndPos.getZ(vi) * gndPos.getZ(vi));
+}
+gndPos.needsUpdate = true;
+gndGeo.computeVertexNormals();
+
+var groundMesh = new THREE.Mesh(gndGeo, new THREE.MeshLambertMaterial({ map: gndTex, color: 0xe0d8c0 }));
+groundMesh.rotation.x = -Math.PI/2;
+groundMesh.position.set(0, 0, -C.GND_D/2 + 10);
+groundMesh.receiveShadow = true;
+scene.add(groundMesh);
+
+// ════════════════════════════════════════
+//  SIDEWALKS + STREET LAMPS
+// ════════════════════════════════════════
+var lampBulbs = [];
+[-1, 1].forEach(function(s){
+  var xc = s * (C.GND_W/2 + 1.1);
+  // Pavement slab
+  var sw = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 0.12, C.GND_D),
+    new THREE.MeshPhongMaterial({ color: 0xe8d8b0, flatShading: true })
+  );
+  sw.position.set(xc, 0.06, -C.GND_D/2 + 10);
+  sw.receiveShadow = true;
+  scene.add(sw);
+  // Tile lines
+  for(var tz=-C.GND_D/2; tz<C.GND_D/2; tz+=2.4){
+    var tl = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.13,0.05), new THREE.MeshBasicMaterial({color:0xbfa870}));
+    tl.position.set(xc, 0.12, tz); scene.add(tl);
+  }
+  // Lamp poles
+  for(var lz=-56; lz<5; lz+=14){
+    var px = xc + s*(-0.6);
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,5,8), new THREE.MeshPhongMaterial({color:0x606060,flatShading:true}));
+    pole.position.set(px, 2.5, lz); pole.castShadow = true; scene.add(pole);
+    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.08,0.08), new THREE.MeshLambertMaterial({color:0x606060}));
+    arm.position.set(px, 4.8, lz); scene.add(arm);
+    var bulbMat = new THREE.MeshStandardMaterial({ color:0xffee88, emissive:new THREE.Color(0xffee44), emissiveIntensity:0.1 });
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17,8,6), bulbMat);
+    bulb.position.set(px + s*0.34, 4.82, lz);
+    scene.add(bulb);
+    lampBulbs.push(bulbMat);
+  }
+});
+
+// ════════════════════════════════════════
+//  BUILDINGS
+// ════════════════════════════════════════
+var BCOLS = [0xffcba4,0xffd6b4,0xffb896,0xf0c878,0xe8d4b0,0xf4bfa8,0xffaa70,0xf0e0b0,0xd4e8c0,0xb8d8f0];
+var BNAMES = ['SHARMA STORES','CHAI CHAI','HAIR SALON','MUMBAI BAKERY','IRANI CAFÉ','MOBILE ZONE','PAAN SHOP','JUICE CORNER','BOOK DEPOT','TIFFIN WALA'];
+var AWCOLS = [0xcc3300,0x0055aa,0x008830,0x990099,0xcc7700,0x006688];
+var windowMats = [];
+
+var bsi = 0;
+[-1,1].forEach(function(s){
+  for(var bz=-65; bz<6; bz+=11){
+    var xb = s*(C.GND_W/2 + 2.2);
+    var bw = 3.2 + Math.random()*2.2;
+    var bh = 2.8 + Math.random()*4.2;
+    var bd = 2.4;
+    var xc = xb + s*(bw*0.5 + 0.3);
+
+    // Body
+    var body = new THREE.Mesh(
+      new THREE.BoxGeometry(bw, bh, bd),
+      new THREE.MeshPhongMaterial({ color: BCOLS[bsi % BCOLS.length], flatShading: true })
+    );
+    body.position.set(xc, bh/2, bz); body.castShadow = true; body.receiveShadow = true;
+    scene.add(body);
+
+    // Roof ledge
+    var rl = new THREE.Mesh(new THREE.BoxGeometry(bw+0.3,0.25,bd+0.3), new THREE.MeshPhongMaterial({color:0xe0ccaa,flatShading:true}));
+    rl.position.set(xc, bh+0.12, bz); scene.add(rl);
+
+    // Signboard
+    var sw2 = bw*0.82, sh2 = 0.62;
+    var sc2 = document.createElement('canvas');
+    sc2.width = 256; sc2.height = Math.max(32, Math.round(256*sh2/sw2));
+    var sctx = sc2.getContext('2d');
+    sctx.fillStyle='#fff8e8'; sctx.fillRect(0,0,sc2.width,sc2.height);
+    sctx.strokeStyle='#c09050'; sctx.lineWidth=6; sctx.strokeRect(3,3,sc2.width-6,sc2.height-6);
+    sctx.fillStyle='#7a3800';
+    var fsize = Math.round(sc2.height*0.52);
+    sctx.font = 'bold '+fsize+'px sans-serif';
+    sctx.textAlign='center'; sctx.textBaseline='middle';
+    sctx.fillText(BNAMES[bsi % BNAMES.length], sc2.width/2, sc2.height/2);
+    var sgn = new THREE.Mesh(
+      new THREE.PlaneGeometry(sw2, sh2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc2), side: THREE.DoubleSide })
+    );
+    var sgz = (s > 0) ? bz - bd/2 - 0.02 : bz + bd/2 + 0.02;
+    sgn.position.set(xc, bh*0.58, sgz);
+    if(s > 0) sgn.rotation.y = Math.PI;
+    scene.add(sgn);
+
+    // Windows
+    for(var wi=0; wi<3; wi++){
+      var wmat = new THREE.MeshStandardMaterial({ color:0xddeeff, emissive:new THREE.Color(0xfff8cc), emissiveIntensity:0.05 });
+      var win = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,0.07), wmat);
+      var wzp = (s > 0) ? bz - bd/2 : bz + bd/2;
+      win.position.set(xc+(wi-1)*0.82, bh*0.52 + Math.random()*0.6, wzp + s*0.04);
+      scene.add(win);
+      windowMats.push(wmat);
+    }
+
+    // Awning
+    var aw = new THREE.Mesh(new THREE.BoxGeometry(bw*0.88,0.14,0.75), new THREE.MeshPhongMaterial({color:AWCOLS[bsi%AWCOLS.length],flatShading:true}));
+    var awz = (s > 0) ? bz - bd/2 - 0.28 : bz + bd/2 + 0.28;
+    aw.rotation.x = -0.18; aw.position.set(xc, 0.88, awz); scene.add(aw);
+
+    bsi++;
+  }
+});
+
+// Grass tufts beside sidewalk
+var gcolors = [0xa8d8a0,0x90c890,0xb8e0a8,0x80b878];
+for(var gi2=0;gi2<50;gi2++){
+  var gs = Math.random()>0.5?1:-1;
+  var gx2 = gs*(C.GND_W/2+3.5+Math.random()*4);
+  var gz2 = -(Math.random()*80+5);
+  var gh2 = Math.random()*0.6+0.2;
+  var gmesh = new THREE.Mesh(
+    new THREE.ConeGeometry(Math.random()*0.4+0.2,gh2,5),
+    new THREE.MeshPhongMaterial({color:gcolors[Math.floor(Math.random()*4)],flatShading:true})
+  );
+  gmesh.position.set(gx2,gh2/2,gz2); gmesh.rotation.y=Math.random()*Math.PI;
+  scene.add(gmesh);
+}
+
+// ════════════════════════════════════════
+//  PLAYER — autorickshaw
+// ════════════════════════════════════════
+var plyGroup = new THREE.Group();
+
+// Body
+var pb = new THREE.Mesh(new THREE.BoxGeometry(1.15,0.58,1.72), new THREE.MeshPhongMaterial({color:0xffd600,flatShading:true}));
+pb.position.y=0.29; pb.castShadow=true; plyGroup.add(pb);
+// Canopy
+var pc = new THREE.Mesh(new THREE.BoxGeometry(1.04,0.38,1.3), new THREE.MeshPhongMaterial({color:0x111122,flatShading:true}));
+pc.position.set(0,0.77,-0.12); pc.castShadow=true; plyGroup.add(pc);
+// Windscreen
+var ws = new THREE.Mesh(new THREE.BoxGeometry(0.98,0.3,0.07), new THREE.MeshLambertMaterial({color:0x4488aa,transparent:true,opacity:0.72}));
+ws.position.set(0,0.75,0.71); plyGroup.add(ws);
+// Stripe
+var pst = new THREE.Mesh(new THREE.BoxGeometry(1.17,0.1,1.74), new THREE.MeshBasicMaterial({color:0x111111}));
+pst.position.y=0.44; plyGroup.add(pst);
+// Number plate
+var np = new THREE.Mesh(new THREE.BoxGeometry(0.52,0.14,0.05), new THREE.MeshBasicMaterial({color:0xffffff}));
+np.position.set(0,0.22,0.87); plyGroup.add(np);
+// Wheels
+var wGeo = new THREE.CylinderGeometry(0.23,0.23,0.13,10);
+var wMat = new THREE.MeshPhongMaterial({color:0x1a1a1a,flatShading:true});
+var hGeo = new THREE.CylinderGeometry(0.1,0.1,0.14,8);
+var hMat = new THREE.MeshLambertMaterial({color:0x888888});
+[[0.58,0,0.58],[-0.58,0,0.58],[0.58,0,-0.56],[-0.58,0,-0.56]].forEach(function(pos){
+  var w = new THREE.Mesh(wGeo, wMat); w.rotation.z=Math.PI/2; w.position.set(pos[0],0.14,pos[2]); w.castShadow=true; plyGroup.add(w);
+  var h = new THREE.Mesh(hGeo, hMat); h.rotation.z=Math.PI/2; h.position.set(pos[0],0.14,pos[2]); plyGroup.add(h);
+});
+// Headlight
+var headlight = new THREE.PointLight(0xffee88, 0, 6);
+headlight.position.set(0,0.4,1); plyGroup.add(headlight);
+// Underglow
+var uglow = new THREE.PointLight(0xffcc44,0.6,4);
+uglow.position.set(0,0.3,0);
+plyGroup.add(uglow);
+
+scene.add(plyGroup);
+
+// ════════════════════════════════════════
+//  OBSTACLE TEXTURES (canvas-drawn)
+// ════════════════════════════════════════
+function mkTex(type) {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  var ctx = cv.getContext('2d'); ctx.clearRect(0,0,256,256);
+
+  if(type === 'dog') {
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(128,155,105,72,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#c8916a'; ctx.beginPath(); ctx.ellipse(128,157,93,60,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#b8815a'; ctx.beginPath(); ctx.ellipse(190,134,46,37,0.3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#9a6840'; ctx.beginPath(); ctx.ellipse(214,112,15,22,0.8,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#b8815a'; ctx.lineWidth=11; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(58,132,30,0.2,Math.PI*1.2,false); ctx.stroke();
+    [[100,198],[130,202],[160,198]].forEach(function(p){ ctx.fillStyle='#c8916a'; ctx.beginPath(); ctx.ellipse(p[0],p[1],14,9,0,0,Math.PI*2); ctx.fill(); });
+    ctx.strokeStyle='#5a3018'; ctx.lineWidth=3;
+    [[182,132],[198,128]].forEach(function(p){ ctx.beginPath(); ctx.moveTo(p[0]-8,p[1]); ctx.quadraticCurveTo(p[0],p[1]+5,p[0]+8,p[1]); ctx.stroke(); });
+    ctx.fillStyle='#3a2010'; ctx.beginPath(); ctx.ellipse(208,142,7,5,0,0,Math.PI*2); ctx.fill();
+    ctx.font='bold 20px serif'; ctx.fillText('z z z',156,108);
+
+  } else if(type === 'barricade') {
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(29,59,198,96,12); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(38,68,180,78,7); ctx.clip();
+    for(var i=0;i<7;i++){ ctx.fillStyle=i%2===0?'#ff5500':'#ffffff'; ctx.fillRect(38+i*180/7,68,180/7,78); }
+    ctx.restore();
+    [58,200].forEach(function(lx){ ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(lx,59,9,9,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ff2200'; ctx.beginPath(); ctx.ellipse(lx,59,6,6,0,0,Math.PI*2); ctx.fill(); });
+    ctx.fillStyle='#111'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('WORK IN PROGRESS',128,104); ctx.fillStyle='#003388'; ctx.font='bold 13px sans-serif'; ctx.fillText('BMC',128,122);
+    ctx.fillStyle='#888'; ctx.fillRect(58,146,11,55); ctx.fillRect(188,146,11,55);
+    ctx.fillStyle='#666'; ctx.fillRect(48,201,32,10); ctx.fillRect(178,201,32,10);
+
+  } else if(type === 'chai') {
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(78,58,100,162,14); ctx.fill();
+    ctx.fillStyle='rgba(180,220,235,.45)';
+    ctx.beginPath(); ctx.moveTo(88,78); ctx.lineTo(172,78); ctx.lineTo(163,214); ctx.lineTo(97,214); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#c87020';
+    ctx.beginPath(); ctx.moveTo(91,106); ctx.lineTo(169,106); ctx.lineTo(162,214); ctx.lineTo(98,214); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#e8c078'; ctx.beginPath(); ctx.ellipse(130,106,39,10,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(80,160,190,.7)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(88,78); ctx.lineTo(172,78); ctx.lineTo(163,214); ctx.lineTo(97,214); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle='#e8d0a0'; ctx.beginPath(); ctx.ellipse(130,218,44,10,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,240,210,.9)'; ctx.lineWidth=3; ctx.lineCap='round';
+    [[112,64],[130,58],[148,64]].forEach(function(p){ ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.bezierCurveTo(p[0]-8,p[1]-10,p[0]+8,p[1]-22,p[0],p[1]-34); ctx.stroke(); });
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
+function mkVPTex() {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 200;
+  var ctx = cv.getContext('2d'); ctx.clearRect(0,0,200,200);
+  var grd = ctx.createRadialGradient(100,105,10,100,105,78);
+  grd.addColorStop(0,'rgba(255,220,60,.9)'); grd.addColorStop(1,'rgba(255,180,0,0)');
+  ctx.fillStyle=grd; ctx.beginPath(); ctx.ellipse(100,105,78,68,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(100,108,62,50,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#c8781a'; ctx.beginPath(); ctx.ellipse(100,128,52,26,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#e89030'; ctx.beginPath(); ctx.ellipse(100,122,52,22,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#4a2800'; ctx.beginPath(); ctx.ellipse(100,112,42,12,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#6a3800'; ctx.beginPath(); ctx.ellipse(100,110,38,10,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#228800'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(72,110); ctx.bezierCurveTo(82,106,92,114,108,108); ctx.stroke();
+  ctx.strokeStyle='#cc4400'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(88,113); ctx.bezierCurveTo(100,108,112,114,126,110); ctx.stroke();
+  ctx.fillStyle='#e89030'; ctx.beginPath(); ctx.ellipse(100,100,52,24,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f0a848'; ctx.beginPath(); ctx.ellipse(100,96,50,20,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f8e8c0';
+  [[90,90],[104,87],[116,91],[98,94]].forEach(function(p){ ctx.beginPath(); ctx.ellipse(p[0],p[1],3,5,0.5,0,Math.PI*2); ctx.fill(); });
+  return new THREE.CanvasTexture(cv);
+}
+
+var OTEX = { dog: mkTex('dog'), barricade: mkTex('barricade'), chai: mkTex('chai') };
+var VPTEX = mkVPTex();
+
+// ════════════════════════════════════════
+//  GAME STATE
+// ════════════════════════════════════════
+var gState = 'idle';
+var score = 0, vpCount = 0, lives = 3, level = 1;
+var spd = C.ISPD, spawnT = 0, invT = 0;
+var gndOff = 0, nightBlend = 0;
+
+var ply = {
+  lane: 1, tx: 0, cx: 0, lf: 0,
+  hop: false, ht: 0, lt: 0
+};
+ply.cx = (1*C.LANE_W) - C.LANE_W; ply.tx = ply.cx; ply.lf = ply.cx;
+plyGroup.position.set(ply.cx, C.PLY_Y, 0);
+
+function laneX(i){ return i*C.LANE_W - C.LANE_W; } // 3 lanes: -LANE_W, 0, LANE_W
+
+var obstacles = [];
+
+// ════════════════════════════════════════
+//  SPAWN
+// ════════════════════════════════════════
+var OBS_TYPES = ['dog','barricade','chai'];
+
+function spawnRow() {
+  var type = OBS_TYPES[Math.floor(Math.random()*3)];
+  var lanes = [0,1,2];
+  // shuffle
+  lanes.sort(function(){ return Math.random()-.5; });
+  var nBlk = Math.random() < 0.3 ? 2 : 1;
+  var free = [0,1,2];
+  for(var i=0;i<nBlk;i++){
+    var pick = lanes[i];
+    free.splice(free.indexOf(pick),1);
+    spawnObs(type, pick, C.SPWN_Z);
+  }
+  if(Math.random() < C.VP_CHANCE && free.length > 0){
+    var vLane = free[Math.floor(Math.random()*free.length)];
+    spawnVP(vLane, C.SPWN_Z);
+  }
+}
+
+function spawnObs(type, lane, z) {
+  var g = new THREE.Group();
+  var tp = new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.055,C.TP_H,7), new THREE.MeshLambertMaterial({color:0x9a6840}));
+  tp.position.y = C.TP_H/2; tp.castShadow=true; g.add(tp);
+  var st = new THREE.Mesh(new THREE.PlaneGeometry(C.STKSZ,C.STKSZ), new THREE.MeshBasicMaterial({map:OTEX[type],transparent:true,side:THREE.DoubleSide,alphaTest:0.04,depthWrite:false}));
+  st.position.y = C.TP_H + C.STKSZ*0.5 - 0.05; g.add(st);
+  var sd = new THREE.Mesh(new THREE.CircleGeometry(0.38,12), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.18}));
+  sd.rotation.x=-Math.PI/2; sd.position.y=0.01; g.add(sd);
+  g.position.set(laneX(lane), 0, z);
+  g._sticker = st; g._isObs = true; g._isColl = false;
+  scene.add(g); obstacles.push(g);
+}
+
+function spawnVP(lane, z) {
+  var g = new THREE.Group();
+  var tp = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,1.4,7), new THREE.MeshLambertMaterial({color:0x9a6840}));
+  tp.position.y=0.7; g.add(tp);
+  var st = new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2), new THREE.MeshBasicMaterial({map:VPTEX,transparent:true,side:THREE.DoubleSide,alphaTest:0.04,depthWrite:false}));
+  st.position.y=2.1; g.add(st);
+  g.position.set(laneX(lane), 0, z);
+  g._sticker = st; g._bob = Math.random()*Math.PI*2;
+  g._isObs = false; g._isColl = true;
+  scene.add(g); obstacles.push(g);
+}
+
+// ════════════════════════════════════════
+//  COLLISION
+// ════════════════════════════════════════
+function checkCol() {
+  var pz = plyGroup.position.z, px = plyGroup.position.x;
+  for(var i=obstacles.length-1; i>=0; i--) {
+    var o = obstacles[i];
+    var dz = o.position.z - pz;
+    var dx = o.position.x - px;
+    if(Math.abs(dz)<1.1 && Math.abs(dx)<C.LANE_W*0.44) {
+      if(o._isColl){ collectVP(o,i); return; }
+      else if(o._isObs && invT<=0){ doHit(); return; }
+    }
+  }
+}
+
+function collectVP(o, i) {
+  vpCount++; score += 20;
+  document.getElementById('vpn').textContent = vpCount;
+  showCPop('+1 🫓');
+  showPopup('VADA PAV! 🫓');
+  scene.remove(o); obstacles.splice(i,1);
+}
+
+function showCPop(txt) {
+  var d = document.createElement('div'); d.className='vpop'; d.textContent=txt;
+  d.style.left = (25+Math.random()*50)+'%';
+  d.style.top  = (38+Math.random()*22)+'%';
+  document.getElementById('hud').appendChild(d);
+  setTimeout(function(){ d.remove(); }, 900);
+}
+
+function doHit() {
+  lives--; invT = C.INV_T; updLives(); flashPlayer();
+  if(lives<=0) doGameOver();
+}
+
+// ════════════════════════════════════════
+//  INPUT
+// ════════════════════════════════════════
+var keys = {};
+window.addEventListener('keydown', function(e){
+  if(keys[e.code]) return; keys[e.code]=true;
+  if(gState!=='playing') return;
+  if(e.code==='ArrowLeft'||e.code==='KeyA') moveLane(-1);
+  else if(e.code==='ArrowRight'||e.code==='KeyD') moveLane(1);
+  else if(e.code==='ArrowUp'||e.code==='KeyW') doHop();
+});
+window.addEventListener('keyup', function(e){ keys[e.code]=false; });
+
+document.getElementById('cbl').addEventListener('click', function(){ if(gState==='playing') moveLane(-1); });
+document.getElementById('cbr').addEventListener('click', function(){ if(gState==='playing') moveLane(1); });
+document.getElementById('cbf').addEventListener('click', function(){ if(gState==='playing') doHop(); });
+
+function moveLane(d) {
+  var n = Math.max(0, Math.min(C.NUM_LANES-1, ply.lane+d));
+  if(n===ply.lane) return;
+  ply.lf=ply.cx; ply.lane=n; ply.tx=laneX(n); ply.lt=0; doHop();
+}
+function doHop() { if(ply.hop) return; ply.hop=true; ply.ht=0; }
+
+// ════════════════════════════════════════
+//  UI HELPERS
+// ════════════════════════════════════════
+function updLives() {
+  ['lh1','lh2','lh3'].forEach(function(id,i){
+    document.getElementById(id).classList.toggle('lost', i>=lives);
+  });
+}
+
+var flashIv = null;
+function flashPlayer() {
+  var v = true;
+  if(flashIv) clearInterval(flashIv);
+  flashIv = setInterval(function(){ plyGroup.visible = v = !v; }, 110);
+  setTimeout(function(){ clearInterval(flashIv); plyGroup.visible=true; }, C.INV_T*1000);
+}
+
+var popTO = null;
+function showPopup(t) {
+  var el = document.getElementById('popup'); el.textContent=t; el.style.opacity='1';
+  if(popTO) clearTimeout(popTO);
+  popTO = setTimeout(function(){ el.style.opacity='0'; }, 1100);
+}
+
+// ════════════════════════════════════════
+//  DAY / NIGHT CYCLE
+// ════════════════════════════════════════
+function updDayNight(dt) {
+  var cyc = C.DAY_PTS + C.NIGHT_PTS;
+  var phase = (score % cyc) / cyc;
+  var tgt = phase > (C.DAY_PTS/cyc) ? 1.0 : 0.0;
+  nightBlend += (tgt - nightBlend) * dt * 0.35;
+  nightBlend = Math.max(0, Math.min(1, nightBlend));
+  var nb = nightBlend;
+
+  skyMat.uniforms.blend.value = nb;
+  scene.fog.color.lerpColors(new THREE.Color(0xffe4b0), new THREE.Color(0x030610), nb);
+
+  ambL.intensity = 1.0 - nb*0.78;
+  ambL.color.lerpColors(new THREE.Color(0xfff4e0), new THREE.Color(0x181830), nb);
+  sunL.intensity  = (1-nb)*2.0;
+  moonL.intensity = nb*1.3;
+
+  document.getElementById('night').style.background = 'rgba(5,10,45,'+(nb*0.42)+')';
+  document.getElementById('ticon').textContent = nb>0.5 ? '🌙' : '☀️';
+  document.getElementById('timelbl').textContent = nb>0.5 ? 'NIGHT' : 'DAY';
+
+  headlight.intensity = nb * 1.8;
+
+  var lei = nb*0.95 + 0.05;
+  lampBulbs.forEach(function(m){ m.emissiveIntensity=lei; });
+  var wei = nb*0.75;
+  windowMats.forEach(function(m){ m.emissiveIntensity=wei; });
+}
+
+// ════════════════════════════════════════
+//  LEVEL
+// ════════════════════════════════════════
+function updLevel() {
+  var nl = Math.floor(score/C.LVL_PTS)+1;
+  if(nl>level){ level=nl; document.getElementById('lvln').textContent=level; showPopup('LEVEL '+level+'! 🎉'); }
+}
+
+// ════════════════════════════════════════
+//  GAME STATE CONTROL
+// ════════════════════════════════════════
+function startGame() {
+  score=0; vpCount=0; lives=3; level=1; spd=C.ISPD;
+  spawnT=0; invT=0; gndOff=0; nightBlend=0;
+
+  obstacles.forEach(function(o){ scene.remove(o); }); obstacles=[];
+
+  ply.lane=1; ply.cx=laneX(1); ply.tx=laneX(1); ply.lf=laneX(1);
+  ply.hop=false; ply.ht=0;
+  plyGroup.position.set(ply.cx, C.PLY_Y, 0);
+  plyGroup.rotation.set(0,0,0);
+  plyGroup.visible=true;
+
+  document.getElementById('lvln').textContent='1';
+  document.getElementById('vpn').textContent='0';
+  document.getElementById('scoreval').textContent='0';
+  updLives();
+
+  document.getElementById('sstart').classList.add('hidden');
+  document.getElementById('sgover').classList.add('hidden');
+  gState='playing';
+}
+
+function doGameOver() {
+  gState='dead';
+  document.getElementById('fs1').textContent=Math.floor(score);
+  document.getElementById('fs2').textContent=vpCount;
+  document.getElementById('fs3').textContent=level;
+  setTimeout(function(){ document.getElementById('sgover').classList.remove('hidden'); }, 900);
+}
+
+document.getElementById('startbtn').addEventListener('click', startGame);
+document.getElementById('restartbtn').addEventListener('click', startGame);
+
+// ════════════════════════════════════════
+//  MAIN LOOP
+// ════════════════════════════════════════
+var lastCmb = 0, lastTime = performance.now();
+var CMBS = ['JUGAAD! 🔧','SAHI HAI! 👌','TEZI SE! 🚀','ARREY WAAH! ✨','BINDAAS! 🎉','EK NUMBER! 🤙','FULL SPEED! 💨'];
+
+function update(dt) {
+  // Speed ramp
+  spd = Math.min(C.MAXSPD, spd + C.SINC*spd);
+  score += spd * dt * 0.5;
+  document.getElementById('scoreval').textContent = Math.floor(score);
+
+  // Ground scroll
+  gndOff += spd * dt * 0.038;
+  groundMesh.material.map.offset.y = gndOff;
+
+  // Spawn
+  spawnT -= dt;
+  if(spawnT <= 0){
+    spawnRow();
+    spawnT = Math.max(C.MIN_GAP, C.SPWN_I - (spd-C.ISPD)*0.038);
+  }
+
+  // Move obstacles
+  for(var i=obstacles.length-1; i>=0; i--){
+    var o = obstacles[i];
+    o.position.z += spd * dt;
+    // Billboard
+    if(o._sticker) o._sticker.lookAt(camera.position);
+    // VP bob + spin
+    if(o._isColl){
+      o.position.y = Math.sin(Date.now()*0.003 + o._bob) * 0.18;
+      o._sticker.rotation.y += dt * 1.6;
+    }
+    // Despawn
+    if(o.position.z > C.DESP_Z){ scene.remove(o); obstacles.splice(i,1); }
+  }
+
+  // Player lane lerp
+  ply.lt += dt;
+  var t = Math.min(ply.lt/C.LANE_T, 1);
+  var et = t<0.5 ? 2*t*t : -1+(4-2*t)*t;
+  ply.cx = ply.lf + (ply.tx - ply.lf) * et;
+
+  // Hop
+  var hy = 0;
+  if(ply.hop){
+    ply.ht += dt;
+    var ht = Math.min(ply.ht/C.HOP_DUR, 1);
+    hy = C.HOP_H * Math.sin(ht*Math.PI);
+    if(ply.ht >= C.HOP_DUR){ ply.hop=false; ply.ht=0; }
+  }
+
+  plyGroup.position.set(ply.cx, C.PLY_Y+hy, 0);
+  // Tilt on lane change
+  var tiltTarget = (ply.tx - ply.cx) * 0.16;
+  plyGroup.rotation.z += (tiltTarget - plyGroup.rotation.z) * 0.2;
+  // Forward bob
+  plyGroup.rotation.x = Math.sin(Date.now()*0.004) * 0.022;
+
+  if(invT > 0) invT -= dt;
+
+  checkCol();
+  updDayNight(dt);
+  updLevel();
+
+  // Speed lines
+  document.getElementById('spd').style.opacity = Math.max(0,(spd-14)/10)*0.5;
+
+  // Camera follow
+  var cx = ply.cx*0.28, ch = C.CAM_H, cbk = C.CAM_BK;
+  camera.position.x += (cx - camera.position.x)*0.07;
+  camera.position.y += (ch - camera.position.y)*0.07;
+  camera.position.z += (cbk - camera.position.z)*0.07;
+  camera.lookAt(ply.cx*0.18, C.CAM_LY, C.CAM_LZ);
+
+  // Combo
+  if(score - lastCmb > 165 + Math.random()*80){
+    lastCmb = score;
+    showPopup(CMBS[Math.floor(Math.random()*CMBS.length)]);
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  var now = performance.now();
+  var dt  = Math.min((now - lastTime)/1000, 0.05);
+  lastTime = now;
+  if(gState==='playing') update(dt);
+  renderer.render(scene, camera);
+}
+
+animate();
+
+} // end initGame
+</script>
 </body>
 </html>
