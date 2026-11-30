@@ -22,7 +22,7 @@ with subprocess.Popen(
             record_video_dir=out, record_video_size={"width": 1120, "height": 850}
         )
         page = context.new_page()
-        page.goto(url)
+        page.goto(url + "/workspace")
         page.wait_for_timeout(2200)
         page.locator("#start-btn").click()
         page.locator("#det-sbi-death summary").click()

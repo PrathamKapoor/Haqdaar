@@ -72,7 +72,7 @@ with ExitStack() as stack:
 
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.set_default_timeout(12000)
-    landed = page.goto(url + "/")
+    landed = page.goto(url + "/workspace")
     assert landed.ok
     if external:
         assert landed.headers["x-haqdaar-release"] == os.environ["HAQDAAR_EXPECTED_SHA"]
@@ -89,7 +89,7 @@ with ExitStack() as stack:
     assert page.locator('input[type="file"]').count() == 0
 
     independent = browser.new_page()
-    independent.goto(url + "/")
+    independent.goto(url + "/workspace")
     independent.locator("#start-btn").click()
     independent.locator("#cb-sbi-death").wait_for()
     independent_original = case_at(independent, url)

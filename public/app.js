@@ -25,12 +25,39 @@
 
   // Status labels describe the demo service's reconciliation, never an institution's confirmation.
   const STATUS = {
-    supplied: { label: 'Already supplied', hint: 'Demo reconciliation: a revision is already on file', cls: 's-supplied' },
-    missing: { label: 'Missing', hint: 'Demo reconciliation: not yet supplied', cls: 's-missing' },
-    clarify: { label: 'Needs clarification', hint: 'Demo reconciliation: the requirement is unclear in the source', cls: 's-clarify' },
-    ready: { label: 'Ready', hint: 'Reviewed and ready — included only if you tick it', cls: 's-ready' }
+    supplied: { label: 'Already supplied', hint: 'Evidence recorded for this institution', cls: 's-supplied' },
+    missing: { label: 'Missing', hint: 'Nothing on file for this request yet', cls: 's-missing' },
+    clarify: { label: 'Needs clarification', hint: 'The request is unclear; the reply asks what is needed', cls: 's-clarify' },
+    ready: { label: 'Ready', hint: 'Evidence available to include — only if you tick it', cls: 's-ready' }
   };
+  const STATUS_ORDER = ['supplied', 'ready', 'missing', 'clarify'];
+  // One line each, so a first-time visitor can tell the two sample claims apart.
+  const CLAIM_BLURB = {
+    sbi: 'Sample bank claim: deposit accounts where Tara Rao is the registered nominee.',
+    lic: 'Sample insurance claim: a life policy death claim; Tara Rao’s capacity is still to be confirmed.',
+    california: 'Historical sample claim kept for existing workspaces.'
+  };
+  // Plain-language titles for the request rows; the institution's exact wording stays beside them.
+  const ITEM_TITLES = {
+    sbi: { death: 'Death certificate', form: 'Signed claim application', authority: 'Authority you hold', identity: 'Identification for Tara Rao' },
+    lic: { death: 'Certified death-register extract', form: 'Claimant statement (Form 3783A)', bond: 'Original policy document', authority: 'Capacity of the claim' },
+    california: { death: 'Death certificate', affirmation: 'Signed Claim Affirmation Form' }
+  };
+  function shortName(claim) {
+    const m = /\(([^)]+)\)\s*$/.exec(claim.institution || '');
+    if (m) return m[1];
+    return String(claim.id).toUpperCase().length <= 4 ? String(claim.id).toUpperCase() : claim.institution;
+  }
+  function itemTitle(claim, item) {
+    return (ITEM_TITLES[claim.id] && ITEM_TITLES[claim.id][item.id]) || item.wording;
+  }
+  function fmtDate(v) {
+    const t = Date.parse(v);
+    if (!Number.isFinite(t)) return 'date not recorded';
+    return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
   const ACTIONABLE = new Set(['missing', 'clarify']);
+  const CHOSEN_KEY = 'haqdaar-chosen-v1';
   const STORE_KEY = 'haqdaar-pending-v2';
   const LEGACY_STORE_KEY = 'haqdaar-pending-v1';
   // Source caveats are built per claim from claim.effectiveDate and claim.scope (see sourceCaveat).
@@ -57,6 +84,8 @@
     lastInvite: null, // {code, member, role, claim} from the latest invite
     caseBlocked: null, // message when the role has no case view
     leftRole: null,  // role whose workspace view was hidden with "Back to start options" (cookie still held)
+    chosen: false,      // guided flow step 1: the user explicitly chose a claim in this tab
+    viewStep: {},       // claimId -> guided-flow step index (0–3) the user navigated to
     wsForm: { inviteRole: 'helper', inviteClaim: '', leadRoute: '', extractFixture: 'death-v1', correctSubject: 'person-mira', discloseClaim: '', discloseSubmission: '', retireClaim: '' }
   };
 
@@ -383,6 +412,7 @@
     state.pending = {};
     state.notice = {};
     state.open = new Set();
+    state.viewStep = {};
     savePending();
   }
 
@@ -789,6 +819,8 @@
     const activeId = !lost && ae.id ? ae.id : null;
 
     if (state.ws || d) $('#intro').hidden = true;
+    const caseNav = byId('case-nav');
+    if (caseNav) caseNav.hidden = !d;
     $('#ws-panel').hidden = !state.ws;
     if (state.ws) renderWorkspace(state.ws);
     if (!d) {
@@ -810,7 +842,16 @@
     renderPanel(d);
     renderEvidence(d);
     renderSources(d);
+    renderSidebarCounts(d);
     restoreFocus(activeId, lost);
+  }
+
+  function renderSidebarCounts(d) {
+    const n = byId('sb-open-count');
+    if (!n) return;
+    const open = d.claims.reduce((sum, c) => sum + c.items.filter((i) => ACTIONABLE.has(i.status)).length, 0);
+    n.textContent = open ? String(open) : '';
+    n.setAttribute('aria-label', `${plural(open, 'open request', 'open requests')} across both claims`);
   }
 
   function restoreFocus(activeId, lost) {
@@ -842,19 +883,21 @@
   }
 
   function renderOverview(d) {
-    $('#family-name').textContent = `${d.family || 'Fictitious family'} — fictitious example case`;
+    $('#family-name').textContent = `${d.family || 'Fictitious family'} — fictitious example case. Two separate claims share some evidence but keep their own submission history.`;
     const ul = $('#people');
     ul.replaceChildren(...(d.people || []).map((p) =>
       el('li', { class: 'person' },
         el('span', { class: 'avatar', 'aria-hidden': 'true' }, (p.name || '?').trim().charAt(0)),
         el('span', null, el('strong', null, p.name), el('span', { class: 'role' }, p.role)))));
-
     const counts = { supplied: 0, missing: 0, clarify: 0, ready: 0 };
-    for (const c of d.claims) for (const i of c.items) if (i.status in counts) counts[i.status]++;
-    $('#summary').replaceChildren(...Object.entries(counts).map(([k, n]) =>
-      el('div', { class: `stat ${STATUS[k].cls}` },
-        el('span', { class: 'stat-n' }, String(n)),
-        el('span', { class: 'stat-l' }, STATUS[k].label))));
+    let total = 0;
+    for (const c of d.claims) for (const i of c.items) if (i.status in counts) { counts[i.status]++; total++; }
+    $('#summary').replaceChildren(
+      el('p', { class: 'metric-caption' }, `Case-wide · ${plural(total, 'requested item', 'requested items')} across ${d.claims.map((c) => shortName(c)).join(' and ')}`),
+      el('dl', { class: 'metric-row' }, ...STATUS_ORDER.map((k) =>
+        el('div', { class: `metric m-${k}` },
+          el('dt', null, STATUS[k].label),
+          el('dd', null, String(counts[k]))))));
   }
 
   // F12: tabs stack vertically below 640px (see style.css); expose the matching orientation.
@@ -875,20 +918,24 @@
     wrap.replaceChildren(...d.claims.map((c, idx) => {
       const open = c.items.filter((i) => ACTIONABLE.has(i.status)).length;
       const f = claimFlags(c);
+      const recorded = f.latest && f.latest.reply;
       const parts = [];
       if (state.pending[`record:${c.id}`] || state.pending[`ack:${c.id}`]) parts.push('Retry pending');
-      if (open) parts.push(`${open} open`);
-      if (f.submitted && !f.acknowledged) parts.push('Awaiting simulated receipt');
-      else if (f.acknowledged) parts.push('Receipt recorded');
-      if (!parts.length) parts.push('No open items');
+      parts.push(open ? `${open} open` : 'No open items');
+      if (recorded && !f.acknowledged) parts.push('Receipt pending');
+      else if (recorded && f.acknowledged) parts.push('Receipt recorded');
+      else if (f.submitted) parts.push(`Last sent ${fmtDate(f.latest.at)}`);
       const selected = c.id === state.active;
       return el('button', {
         type: 'button', role: 'tab', id: `tab-${idx}`, class: 'tab',
         'aria-selected': selected ? 'true' : 'false', 'aria-controls': 'claim-panel',
         tabindex: selected ? '0' : '-1', 'data-claim': c.id,
-        onclick: () => { state.active = c.id; render(); },
+        onclick: () => { state.active = c.id; setChosen(true); render(); },
         onkeydown: (e) => tabKeys(e, idx)
-      }, el('span', { class: 'tab-title' }, c.institution), el('span', { class: 'tab-sub' }, parts.join(' · ')));
+      },
+      el('span', { class: 'tab-title' }, c.institution),
+      CLAIM_BLURB[c.id] ? el('span', { class: 'tab-blurb' }, CLAIM_BLURB[c.id]) : null,
+      el('span', { class: 'tab-sub' }, parts.join(' · ')));
     }));
     const activeIdx = d.claims.findIndex((c) => c.id === state.active);
     $('#claim-panel').setAttribute('aria-labelledby', `tab-${activeIdx}`);
@@ -918,40 +965,76 @@
     const replyCurrent = !!(reply && reply.version === d.version && reply.sig === orderedSelection(claim).join('|'));
     const notice = state.notice[claim.id];
     const stale = state.stale[claim.id];
+    const retired = retiredClaims().has(String(claim.id));
 
     panel.replaceChildren(...[
+      canAct() ? renderFlow(claim) : null,
       el('header', { class: 'claim-head' },
-        el('h3', null, claim.institution),
-        el('p', { class: 'claim-role' }, claim.role),
-        el('dl', { class: 'facts' },
-          el('div', null, el('dt', null, 'Route'), el('dd', null, claim.locator || '—')),
-          el('div', null, el('dt', null, 'Policy pack'), el('dd', { class: 'mono' }, claim.policy || 'unknown')),
-          el('div', null, el('dt', null, 'Official guidance'), el('dd', null, sourceLink(claim.source)))),
-        el('p', { class: 'small' }, el('strong', null, 'Source dates and scope: '), sourceCaveat(claim),
-          ' Statuses below are this demo’s reconciliation, not a confirmation from the institution.'),
-        sectionApplicabilityText(claim)
-          ? el('p', { class: 'small' }, el('strong', null, 'Dated statement (separate from the general effective date): '), sectionApplicabilityText(claim))
-          : null,
-        claimNote(claim) ? el('p', { class: 'notice warn claim-note' }, el('strong', null, 'Separate claim. '), claimNote(claim)) : null),
-      renderRuleSources(claim),
-      retiredClaims().has(String(claim.id))
-        ? el('p', { class: 'notice error' }, 'This claim was retired in the synthetic workspace. No new reply can be prepared for it.')
-        : null,
+        el('div', { class: 'claim-head-row' },
+          el('div', null,
+            el('h3', null, claim.institution),
+            el('p', { class: 'claim-role' }, `${claim.role} · ${claim.locator || 'route not stated'}`)),
+          el('span', { class: 'tag tag-synthetic' }, 'Synthetic')),
+        claimNote(claim) ? el('p', { class: 'notice warn claim-note' }, el('strong', null, 'Separate claim. '), claimNote(claim)) : null,
+        el('details', { class: 'disclosure', id: `policy-${claim.id}`, open: state.open.has(`policy-${claim.id}`),
+          ontoggle: (e) => toggleOpen(`policy-${claim.id}`, e.currentTarget.open) },
+        el('summary', { id: `policy-${claim.id}-s` }, 'Policy pack, route and official sources'),
+        el('div', { class: 'disclosure-body' },
+          el('dl', { class: 'facts' },
+            el('div', null, el('dt', null, 'Route'), el('dd', null, claim.locator || '—')),
+            el('div', null, el('dt', null, 'Policy pack'), el('dd', { class: 'mono' }, claim.policy || 'unknown')),
+            el('div', null, el('dt', null, 'Official guidance'), el('dd', null, sourceLink(claim.source)))),
+          el('p', { class: 'small' }, el('strong', null, 'Source dates and scope: '), sourceCaveat(claim),
+            ' Statuses below are this demo’s reconciliation, not a confirmation from the institution.'),
+          sectionApplicabilityText(claim)
+            ? el('p', { class: 'small' }, el('strong', null, 'Dated statement (separate from the general effective date): '), sectionApplicabilityText(claim))
+            : null,
+          renderRuleSources(claim)))),
+      retired ? el('p', { class: 'notice error' }, 'This claim was retired in the synthetic workspace. No new reply can be prepared for it.') : null,
       ...(canAct() ? [
-        renderSteps(claim, flags, sel, replyCurrent),
-        stale ? el('p', { class: 'notice error' }, stale) : null,
-        notice ? el('p', { class: `notice ${notice.type}` }, notice.text) : null,
-        renderRationale(claim, flags),
-        renderItems(claim, sel),
-        renderReview(claim, sel, reply, replyCurrent),
-        renderRecord(claim, flags, reply, replyCurrent)
+        el('section', { class: 'flow-step', id: `step-2-${claim.id}`, 'aria-labelledby': `step-h-2-${claim.id}` },
+          stepHeading(claim, 2, 'Check what’s needed', `What ${shortName(claim)} asked for, what is on file for ${shortName(claim)}, and what the reply will say about each item.`),
+          renderGlance(claim),
+          stale ? el('p', { class: 'notice error' }, stale) : null,
+          notice ? el('p', { class: `notice ${notice.type}` }, notice.text) : null,
+          renderItems(claim, sel),
+          renderRationale(claim, flags)),
+        el('section', { class: 'flow-step', id: `step-3-${claim.id}`, 'aria-labelledby': `step-h-3-${claim.id}` },
+          stepHeading(claim, 3, 'Review and download the reply', `Prepare the exact reply text to ${claim.institution}, read it, then save a copy if you want one.`),
+          renderReview(claim, sel, reply, replyCurrent)),
+        el('section', { class: 'flow-step', id: `step-4-${claim.id}`, 'aria-labelledby': `step-h-4-${claim.id}` },
+          stepHeading(claim, 4, 'Log the simulated submission and receipt', 'Downloading the reply only saves a file on this device. Recording logs a simulated event inside this demo. Nothing is sent to any institution.'),
+          renderRecord(claim, flags, reply, replyCurrent),
+          renderTimeline(claim, flags))
       ] : [
         el('p', { class: 'notice ok' }, `Read-only view for the ${WS_ROLES[wsRole()] || wsRole()} role. Only the workspace owner can select items, prepare replies or record simulated events.`),
-        renderItemsReadOnly(claim)
+        renderGlance(claim),
+        renderItemsReadOnly(claim),
+        renderTimeline(claim, flags)
       ]),
-      renderTimeline(claim, flags),
       renderRelatedEvidence(claim)
     ].filter((c) => c !== null && c !== undefined && c !== false));
+  }
+
+  function stepHeading(claim, n, title, text) {
+    const current = canAct() && flowState(claim).view === n - 1;
+    return el('div', { class: `step-head ${current ? 'is-current' : ''}` },
+      el('p', { class: 'step-kicker' }, `Step ${n} of 4`, current ? ' · current step' : ''),
+      el('h4', { id: `step-h-${n}-${claim.id}`, tabindex: '-1', class: 'step-title' }, title),
+      el('p', { class: 'step-text' }, text));
+  }
+
+  // Status breakdown for the selected claim only, from the same items the list shows.
+  function renderGlance(claim) {
+    const counts = STATUS_ORDER.map((k) => [k, claim.items.filter((i) => i.status === k).length]).filter(([, n]) => n);
+    const total = claim.items.length;
+    return el('figure', { class: 'glance', 'aria-labelledby': `glance-${claim.id}` },
+      el('figcaption', { id: `glance-${claim.id}`, class: 'glance-title' },
+        `${shortName(claim)} at a glance · ${plural(total, 'requested item', 'requested items')}`),
+      el('div', { class: 'glance-bar', 'aria-hidden': 'true' }, counts.map(([k, n]) =>
+        el('span', { class: `seg m-${k}`, style: `flex-grow:${n}` }))),
+      el('ul', { class: 'glance-legend' }, counts.map(([k, n]) =>
+        el('li', null, el('span', { class: `key m-${k}`, 'aria-hidden': 'true' }), `${STATUS[k].label}: `, el('strong', null, String(n)), ` of ${total}`))));
   }
 
   function dateLine(rec) {
@@ -1089,23 +1172,102 @@
       })));
   }
 
-  function renderSteps(claim, flags, sel, replyCurrent) {
-    const open = claim.items.some((i) => ACTIONABLE.has(i.status));
-    const cycleRecorded = flags.submitted && !open && !state.pending[`record:${claim.id}`];
-    const steps = [
-      ['Review', true],
-      ['Select', sel.size > 0 || cycleRecorded],
-      ['Prepare & review', (replyCurrent && !!state.reviewed[claim.id]) || cycleRecorded],
-      ['Record (simulated)', cycleRecorded],
-      ['Receipt (simulated)', cycleRecorded && flags.acknowledged]
+  // Guided flow: progress comes from the selected claim's real state; the viewed step is the user's.
+  function flowState(claim) {
+    const d = state.data;
+    const flags = claimFlags(claim);
+    const reply = state.reply[claim.id];
+    const replyCurrent = !!(reply && reply.version === d.version && reply.sig === orderedSelection(claim).join('|'));
+    const recorded = !!(flags.latest && flags.latest.reply) && !state.pending[`record:${claim.id}`];
+    const done = [
+      state.chosen,
+      replyCurrent || recorded,
+      (replyCurrent && !!state.reviewed[claim.id]) || recorded,
+      recorded && flags.acknowledged && !state.pending[`ack:${claim.id}`]
     ];
-    const current = steps.findIndex((s) => !s[1]);
-    return el('ol', { class: 'steps', 'aria-label': 'Progress for this claim' },
-      steps.map(([name, done], i) => el('li', {
-        class: `step ${done ? 'done' : ''} ${i === current ? 'current' : ''}`,
-        'aria-current': i === current ? 'step' : null
-      }, el('span', { class: 'step-dot', 'aria-hidden': 'true' }, done ? '✓' : String(i + 1)),
-      el('span', null, name, el('span', { class: 'sr-only' }, done ? ' (done)' : i === current ? ' (current step)' : ' (not started)')))));
+    const first = done.findIndex((x) => !x);
+    const auto = first === -1 ? 3 : first;
+    const view = Number.isInteger(state.viewStep[claim.id]) ? state.viewStep[claim.id] : auto;
+    return { done, auto, view, flags, replyCurrent, recorded };
+  }
+
+  const FLOW_LABELS = ['Choose a claim', 'Check what’s needed', 'Review and download the reply', 'Log the simulated submission and receipt'];
+
+  function goStep(claim, n) {
+    state.viewStep[claim.id] = n;
+    render();
+    focusFlowHeading();
+  }
+
+  function focusFlowHeading() {
+    const claim = state.data && state.data.claims.find((c) => c.id === state.active);
+    if (!claim) return;
+    const view = flowState(claim).view;
+    const target = view === 0 ? byId('flow-title') : byId(`step-h-${view + 1}-${claim.id}`);
+    if (!target) return;
+    target.setAttribute('tabindex', '-1');
+    (target.closest('.step-head, .flow') || target).scrollIntoView({ block: 'start' });
+    target.focus({ preventScroll: true });
+  }
+
+  function nextAction(claim, fs, sel) {
+    const short = shortName(claim);
+    const reviewed = !!state.reviewed[claim.id];
+    const recSlot = state.pending[`record:${claim.id}`];
+    const ackSlot = state.pending[`ack:${claim.id}`];
+    switch (fs.view) {
+      case 0: return { label: `Review ${short} request`, text: `Opens ${short}’s requested items. ${CLAIM_BLURB[claim.id] || ''}`,
+        run: () => { setChosen(true); goStep(claim, 1); } };
+      case 1: return sel.size
+        ? { label: 'Review reply', text: `Moves to the reply for the ${plural(sel.size, 'ticked item', 'ticked items')}. Nothing is prepared or sent yet.`, run: () => goStep(claim, 2) }
+        : { label: 'Review reply', text: 'Tick at least one requested item first. Only ticked items go into the reply.', disabled: true };
+      case 2:
+        if (recSlot) return { label: 'Go to retry', text: 'An earlier simulated submission did not confirm. Retry it in step 4.', run: () => goStep(claim, 3) };
+        if (!sel.size) return { label: 'Back to requested items', text: 'No items are ticked, so there is no reply to prepare.', run: () => goStep(claim, 1) };
+        if (!fs.replyCurrent) return { label: 'Prepare reply', text: `Builds the exact reply text to ${claim.institution} for ${plural(sel.size, 'ticked item', 'ticked items')}.`,
+          run: async () => { await prepareReply(claim); state.open.add(`reply-preview-${claim.id}`); render(); focusEl(`reply-preview-${claim.id}-s`); } };
+        if (!reviewed) return { label: 'Read the reply text', text: 'Read the preview below and confirm you reviewed it. Download reply saves a copy on this device.',
+          run: () => { state.open.add(`reply-preview-${claim.id}`); render(); focusEl(`reply-preview-${claim.id}-s`); } };
+        return { label: 'Continue to logging', text: 'The reviewed reply is ready to log as a simulated submission.', run: () => goStep(claim, 3) };
+      default:
+        if (recSlot) return { label: 'Retry simulated submission', text: 'Resends the identical request with the same key. It cannot be recorded twice.', run: () => record(claim) };
+        if (ackSlot) return { label: 'Retry simulated receipt', text: 'Resends the identical receipt request with the same key.', run: () => acknowledge(claim) };
+        if (fs.replyCurrent && reviewed) return { label: 'Record simulated submission', text: `Logs that the reviewed reply was submitted to ${short}. Nothing is sent.`, run: () => record(claim) };
+        if (fs.recorded && !fs.flags.acknowledged) return { label: 'Record simulated receipt', text: `Logs a simulated receipt from ${short} for submission ${fs.flags.latest.reference}.`, run: () => acknowledge(claim) };
+        if (fs.recorded && fs.flags.acknowledged) {
+          const other = state.data.claims.find((c) => c.id !== claim.id);
+          return other
+            ? { label: `Switch to ${shortName(other)}`, text: `${short} has a recorded submission and receipt. ${shortName(other)} keeps its own separate history.`,
+              run: () => { state.active = other.id; render(); focusFlowHeading(); } }
+            : { label: 'Done', text: 'A simulated receipt is recorded for the latest submission.', disabled: true };
+        }
+        return { label: 'Back to reply review', text: 'Prepare and review the reply first; recording needs a reviewed reply.', run: () => goStep(claim, 2) };
+    }
+  }
+
+  function renderFlow(claim) {
+    const fs = flowState(claim);
+    const sel = state.selection[claim.id] || new Set();
+    const act = nextAction(claim, fs, sel);
+    return el('section', { class: 'flow', 'aria-labelledby': 'flow-title' },
+      el('nav', { class: 'flow-nav', 'aria-label': `Steps for ${claim.institution}` },
+        el('ol', null, FLOW_LABELS.map((label, i) => el('li', {
+          class: `${fs.done[i] ? 'done' : ''} ${i === fs.view ? 'current' : ''}`
+        }, el('button', {
+          type: 'button', id: `flow-step-${i + 1}`, class: 'flow-step-btn', 'aria-current': i === fs.view ? 'step' : null,
+          disabled: state.busy, onclick: () => goStep(claim, i)
+        },
+        el('span', { class: 'flow-n', 'aria-hidden': 'true' }, fs.done[i] && i !== fs.view ? '✓' : String(i + 1)),
+        el('span', { class: 'flow-label' }, label),
+        el('span', { class: 'sr-only' }, fs.done[i] ? ' (done)' : ' (not done)')))))),
+      el('div', { class: 'flow-current' },
+        el('p', { class: 'flow-kicker' }, `Step ${fs.view + 1} of 4 · ${claim.institution}`),
+        el('h3', { id: 'flow-title', tabindex: '-1' }, FLOW_LABELS[fs.view]),
+        el('p', { class: 'flow-text' }, act.text),
+        el('div', { class: 'flow-actions' },
+          el('button', { type: 'button', class: 'btn primary', id: 'flow-next', disabled: state.busy || !!act.disabled, onclick: act.run }, act.label),
+          el('button', { type: 'button', class: 'btn ghost', id: 'flow-back', disabled: state.busy || fs.view === 0,
+            onclick: () => goStep(claim, Math.max(0, fs.view - 1)) }, 'Back'))));
   }
 
   function renderRationale(claim, flags) {
@@ -1125,8 +1287,9 @@
     } else {
       why = 'A simulated receipt is recorded for the latest submission. Nothing further is suggested in this demo.';
     }
-    return el('section', { class: 'rationale', 'aria-labelledby': `why-${claim.id}`, 'data-feature': 'F08' },
-      el('h4', { id: `why-${claim.id}` }, 'Suggested next step and why'),
+    return el('details', { class: 'rationale disclosure', id: `why-d-${claim.id}`, open: state.open.has(`why-d-${claim.id}`),
+      ontoggle: (e) => toggleOpen(`why-d-${claim.id}`, e.currentTarget.open), 'data-feature': 'F08' },
+      el('summary', { id: `why-${claim.id}` }, 'Why these items are ticked'),
       el('p', null, why),
       el('p', { class: 'alt' }, el('strong', null, 'Alternative (for a real matter): '),
         'skip the prepared reply, read the institution’s ', sourceLink(claim.source, 'official guidance'),
@@ -1134,11 +1297,13 @@
   }
 
   // F08: reconcile items — one row per requirement with expandable exact evidence, manifest references and source.
+  // F08: reconcile items — one row per requirement: what was asked, what is on file, what happens next.
   function renderItems(claim, sel) {
     const locked = state.busy;
+    const short = shortName(claim);
     const fs = el('fieldset', { class: 'items', 'data-feature': 'F08' },
-      el('legend', null, el('span', { class: 'h4' }, 'Requirements'),
-        el('span', { class: 'small' }, ` · ${sel.size} of ${claim.items.length} selected for reply`)));
+      el('legend', null, el('span', { class: 'list-title' }, 'Requested items'),
+        el('span', { class: 'list-count' }, ` · ${sel.size} of ${claim.items.length} ticked for the reply`)));
     const tools = el('div', { class: 'item-tools' },
       el('button', { type: 'button', class: 'btn ghost small-btn', id: `sel-open-${claim.id}`, disabled: locked,
         onclick: () => {
@@ -1155,6 +1320,15 @@
       const cbId = `cb-${claim.id}-${item.id}`;
       const detId = `det-${claim.id}-${item.id}`;
       const checked = sel.has(item.id);
+      const prior = item.status === 'supplied' ? submissionsIncluding(claim, item).at(-1) : null;
+      const elsewhere = item.revision ? state.data.claims.filter((c) => c.id !== claim.id)
+        .map((c) => [c, submissionsIncluding(c, item).at(-1)]).filter(([, e]) => e) : [];
+      const next = {
+        supplied: `Recorded for ${short}${prior ? ` in ${prior.reference} (${fmtDate(prior.at)})` : ''}. Include again only if ${short} asks for another copy.`,
+        ready: `Revision ${item.revision} is available to include. Tick it to attach it to this reply.`,
+        missing: `Nothing on file yet. The reply tells ${short} this item is still open.`,
+        clarify: `The reply asks ${short} to say exactly what it needs.`
+      }[item.status] || st.hint;
       list.append(el('li', { class: `item ${checked ? 'checked' : ''}` },
         el('input', { type: 'checkbox', id: cbId, checked, disabled: locked, 'aria-describedby': `${cbId}-d`,
           onchange: (e) => {
@@ -1164,17 +1338,19 @@
             render();
           } }),
         el('div', { class: 'item-body' },
-          el('label', { for: cbId, class: 'item-wording' }, item.wording),
+          el('div', { class: 'item-top' },
+            el('label', { for: cbId, class: 'item-wording' }, itemTitle(claim, item)),
+            el('span', { class: `badge ${st.cls}` }, st.label)),
           el('div', { id: `${cbId}-d`, class: 'item-meta' },
-            el('span', { class: `badge ${st.cls}` }, st.label),
-            el('span', { class: 'small' }, item.revision ? `Revision on file: ${item.revision}` : 'No revision on file'),
-            el('span', { class: 'small' }, st.hint),
-            item.reason ? el('p', { class: 'reason' }, item.reason) : null,
+            el('p', { class: 'item-asked' }, el('span', { class: 'asked-label' }, `${short} asked: `), `“${item.wording}”`),
+            el('p', { class: 'item-next' }, el('strong', null, 'Next: '), next),
+            elsewhere.length ? el('p', { class: 'item-cross' }, elsewhere.map(([c, e]) =>
+              `The same revision was sent to ${shortName(c)} in ${e.reference}; that does not count as sent to ${short}.`)) : null,
             itemNote(claim, item) ? el('p', { class: 'reason small' }, itemNote(claim, item)) : null,
-            checked && item.status === 'supplied' ? el('p', { class: 'reason' }, `Already supplied (revision ${item.revision || 'unknown'}). Including it again could create duplicate or conflicting copies.`) : null,
-            checked && item.status === 'ready' ? el('p', { class: 'reason' }, 'Included as an attachment because you ticked it.') : null),
+            checked && item.status === 'supplied' ? el('p', { class: 'reason' }, `Ticked although already supplied (revision ${item.revision || 'unknown'}). Including it again could create duplicate or conflicting copies.`) : null,
+            el('p', { class: 'sr-only' }, `${st.hint}. ${item.reason || ''}`)),
           el('details', { class: 'preview', id: detId, open: state.open.has(detId), ontoggle: (e) => toggleOpen(detId, e.currentTarget.open) },
-            el('summary', { id: `${detId}-s` }, 'Exact evidence, manifest references and source',
+            el('summary', { id: `${detId}-s` }, 'Evidence, prior submissions and source',
               el('span', { class: 'sr-only' }, ` for “${item.wording}”`)),
             renderRowDetail(claim, item)))));
     }
@@ -1212,15 +1388,17 @@
     const items = claim.items.filter((i) => sel.has(i.id));
     const pendingRecord = state.pending[`record:${claim.id}`];
     const box = el('section', { class: 'review', 'aria-labelledby': `rev-${claim.id}`, 'data-feature': 'F09' },
-      el('h4', { id: `rev-${claim.id}` }, 'Review your reply'));
+      el('h5', { id: `rev-${claim.id}`, class: 'sub-title' }, 'Your reply'),
+      el('p', { class: 'small' }, 'Addressed to ', el('strong', null, claim.institution), '. Fictitious text for review only.'));
     if (pendingRecord) {
       box.append(el('p', { class: 'small' }, 'A simulated submission for this claim is still awaiting confirmation. Retry it in “Simulated record” below before preparing a new reply.'));
     }
     if (!items.length) {
       box.append(el('p', { class: 'small' }, 'No items selected. Tick the requirements you want this reply to cover — only ticked items are ever included.'));
     } else {
-      box.append(el('p', null, `The reply will cover exactly ${plural(items.length, 'item', 'items')}:`),
-        el('ol', { class: 'review-list' }, items.map((i) => el('li', null, i.wording, ' ',
+      const openQs = items.filter((i) => ACTIONABLE.has(i.status));
+      box.append(el('p', null, `The reply covers exactly ${plural(items.length, 'item', 'items')}${openQs.length ? `, ${openQs.length} of them still open` : ''}:`),
+        el('ol', { class: 'review-list' }, items.map((i) => el('li', null, itemTitle(claim, i), ' ',
           el('span', { class: `badge ${(STATUS[i.status] || {}).cls || ''}` }, (STATUS[i.status] || { label: i.status }).label),
           el('span', { class: 'small' }, i.revision ? ` · revision ${i.revision}` : ' · no revision on file')))),
         el('p', { class: 'h4' }, 'Attachments referenced'),
@@ -1233,7 +1411,7 @@
     }
     box.append(el('button', { type: 'button', class: 'btn primary', id: 'prepare-btn',
       disabled: state.busy || !items.length || !!pendingRecord || retiredClaims().has(String(claim.id)), onclick: () => prepareReply(claim) },
-    state.busy ? 'Working…' : replyCurrent ? 'Prepare again' : 'Prepare reply text'));
+    state.busy ? 'Working…' : replyCurrent ? 'Prepare again' : 'Prepare reply'));
 
     if (replyCurrent) {
       const prevId = `reply-preview-${claim.id}`;
@@ -1242,10 +1420,10 @@
       box.append(el('div', { class: 'download' },
         el('p', { class: 'small' }, el('strong', null, 'Fictitious demo text. '), 'Downloading is for review only. ', NO_SEND),
         el('a', { href: reply.url, download: reply.filename, class: 'btn secondary', id: 'download-link' },
-          'Download synthetic reply (.txt)', el('span', { class: 'sr-only' }, ` — ${reply.filename}`)),
+          'Download reply (.txt)', el('span', { class: 'sr-only' }, ` — ${reply.filename}`)),
         el('details', { class: 'preview', id: prevId, open: opened,
           ontoggle: (e) => { const was = state.open.has(prevId); toggleOpen(prevId, e.currentTarget.open); if (was !== e.currentTarget.open) render(); } },
-        el('summary', { id: `${prevId}-s` }, 'Preview exact reply text'),
+        el('summary', { id: `${prevId}-s` }, 'Review reply text'),
         el('pre', { tabindex: '0', 'aria-label': 'Exact reply text' }, reply.text || '(empty reply)')),
         reply.manifest !== null && reply.manifest !== undefined
           ? el('details', { class: 'preview', id: `reply-manifest-${claim.id}`, open: state.open.has(`reply-manifest-${claim.id}`),
@@ -1261,7 +1439,7 @@
             el('label', { for: reviewId, class: 'item-wording' },
               `I reviewed the exact reply text and each of the ${plural(items.length, 'item', 'items')} and attachments listed above.`),
             el('p', { id: `${reviewId}-d`, class: 'small' },
-              opened ? 'This confirmation applies only to this prepared text; changing the selection or the case clears it.' : 'Open “Preview exact reply text” first to enable this confirmation.'))),
+              opened ? 'This confirmation applies only to this prepared text; changing the selection or the case clears it.' : 'Open “Review reply text” first to enable this confirmation.'))),
         el('div', { class: 'action' },
           el('button', { type: 'button', class: 'btn ghost small-btn', id: `print-${claim.id}`,
             disabled: state.busy || !state.reviewed[claim.id], 'aria-describedby': `print-${claim.id}-d`,
@@ -1292,9 +1470,16 @@
   function renderRecord(claim, flags, reply, replyCurrent) {
     const recSlot = state.pending[`record:${claim.id}`];
     const ackSlot = state.pending[`ack:${claim.id}`];
+    const latestRef = flags.latest ? (flags.latest.reference ?? flags.latest.submission) : null;
+    const recorded = !!(flags.latest && flags.latest.reply);
+    const status = recSlot ? 'A simulated submission is waiting for retry.'
+      : !recorded ? `No simulated submission recorded for ${shortName(claim)} in this session.`
+        : flags.acknowledged ? `Submission ${latestRef} and its simulated receipt are recorded for ${shortName(claim)}.`
+          : `Submission ${latestRef} is recorded for ${shortName(claim)}. Receipt pending.`;
     const box = el('section', { class: 'record', 'aria-labelledby': `recd-${claim.id}`, 'data-feature': 'F09' },
-      el('h4', { id: `recd-${claim.id}` }, 'Simulated record'),
-      el('p', { class: 'small' }, 'Haqdaar never sends anything. Recording only logs a simulated submission inside this demo. The reply is fictitious — do not send it to any bank, insurer, office or person.'));
+      el('h5', { id: `recd-${claim.id}`, class: 'sub-title' }, 'Simulated record'),
+      el('p', { class: `record-status ${recorded && flags.acknowledged ? 'is-done' : recorded ? 'is-pending' : ''}`, role: 'status' }, status),
+      el('p', { class: 'small' }, 'Synthetic demonstration: recording only logs a simulated event inside this demo. The reply is fictitious — do not send it to any bank, insurer, office or person.'));
 
     if (recSlot) {
       const wording = recSlot.items.map((id) => (claim.items.find((i) => i.id === id) || { wording: id }).wording);
@@ -1307,12 +1492,11 @@
       const canRecord = replyCurrent && reviewed;
       box.append(el('div', { class: 'action' },
         el('button', { type: 'button', class: 'btn primary', id: 'record-btn', disabled: state.busy || !canRecord, onclick: () => record(claim) },
-          'Record simulated submission (demo only)'),
-        !replyCurrent ? el('p', { class: 'small' }, 'Prepare reply text for the current case version and selection first.')
+          'Record simulated submission'),
+        !replyCurrent ? el('p', { class: 'small' }, 'Prepare the reply in step 3 for the current selection first.')
           : !reviewed ? el('p', { class: 'small' }, 'Confirm above that you reviewed the exact reply text and attachments.') : null));
     }
 
-    const latestRef = flags.latest ? (flags.latest.reference ?? flags.latest.submission) : null;
     if (ackSlot) {
       box.append(el('div', { class: 'action' },
         el('button', { type: 'button', class: 'btn secondary', id: 'ack-btn', disabled: state.busy, onclick: () => acknowledge(claim) },
@@ -1322,7 +1506,7 @@
       const canAck = flags.submitted && !flags.acknowledged;
       box.append(el('div', { class: 'action' },
         el('button', { type: 'button', class: 'btn secondary', id: 'ack-btn', disabled: state.busy || !canAck, onclick: () => acknowledge(claim) },
-          `Record simulated receipt for latest submission${latestRef !== null && latestRef !== undefined ? ` (Ref ${latestRef})` : ''}`),
+          `Record simulated receipt${latestRef !== null && latestRef !== undefined ? ` for ${latestRef}` : ''}`),
         !flags.submitted ? el('p', { class: 'small' }, 'Available after a simulated submission is recorded.')
           : flags.acknowledged ? el('p', { class: 'small' }, 'A receipt is already recorded for the latest submission.') : null));
     }
@@ -1331,29 +1515,35 @@
 
   function renderTimeline(claim, flags) {
     const events = claim.events || [];
+    const short = shortName(claim);
     return el('section', { class: 'timeline', 'data-feature': 'F09' },
-      el('h4', { id: 'timeline-title', tabindex: '-1' }, 'Activity'),
+      el('h5', { id: 'timeline-title', tabindex: '-1', class: 'sub-title' }, `${short} history`),
+      el('p', { class: 'small' }, `Only events recorded for ${claim.institution}. Each institution keeps its own history.`),
       events.length
         ? el('ol', { class: 'events' }, events.map((e) => {
           if (isAck(e)) {
             const target = receiptTarget(claim, e);
             const linked = e.submission !== null && e.submission !== undefined;
             return el('li', { class: 'ev ack' },
-              el('strong', null, `${String(e.kind)} (simulated receipt)`),
-              el('span', { class: 'small mono' }, `Ref ${e.reference}`),
-              el('span', { class: 'small' }, linked
-                ? `For submission Ref ${e.submission}${target === flags.latest ? ' — the latest submission' : target ? ' — an earlier submission' : ' — submission not found in this claim'}`
-                : 'Not linked to a specific submission by the case service'));
+              el('span', { class: 'ev-date' }, fmtDate(e.at)),
+              el('span', { class: 'ev-body' },
+                el('strong', null, `Simulated receipt from ${short}`),
+                el('span', { class: 'small' }, 'Ref ', mono(e.reference)),
+                el('span', { class: 'small' }, linked
+                  ? `For submission Ref ${e.submission}${target === flags.latest ? ' — the latest submission' : target ? ' — an earlier submission' : ' — submission not found in this claim'}`
+                  : 'Not linked to a specific submission by the case service')));
           }
           const isLatest = e === flags.latest;
           const hasReceipt = events.some((a) => isAck(a) && receiptTarget(claim, a) === e) || (isLatest && flags.acknowledged);
           return el('li', { class: 'ev' },
-            el('strong', null, `${String(e.kind)} (simulated submission)`, isLatest ? ' · latest' : ''),
-            el('span', { class: 'small mono' }, `Ref ${e.reference}`),
-            revisionsText(e.revisions) ? el('span', { class: 'small' }, `Revisions: ${revisionsText(e.revisions)}`) : null,
-            el('span', { class: 'small' }, hasReceipt ? 'Receipt recorded' : 'No receipt recorded'));
+            el('span', { class: 'ev-date' }, fmtDate(e.at)),
+            el('span', { class: 'ev-body' },
+              el('strong', null, `Submission to ${claim.institution}`, isLatest ? ' · latest' : ''),
+              el('span', { class: 'small' }, 'Ref ', mono(e.reference), e.channel ? ` · ${e.channel}` : ''),
+              revisionsText(e.revisions) ? el('span', { class: 'small' }, `Revisions: ${revisionsText(e.revisions)}`) : null,
+              el('span', { class: 'small' }, hasReceipt ? 'Receipt recorded' : 'No receipt recorded')));
         }))
-        : el('p', { class: 'small' }, 'No prior submission for this claim.'));
+        : el('p', { class: 'small' }, `No submission recorded for ${short} yet.`));
   }
 
   function renderRelatedEvidence(claim) {
@@ -1834,7 +2024,59 @@
   // ---------- boot ----------
   document.addEventListener('focusin', (e) => { state.lastFocus = (e.target && e.target.id) || null; });
 
+  // Landing entry: ?sample=1 opens the sample case (resuming an existing session rather than
+  // resetting it), &claim=sbi|lic picks the claim, &guide=1 shows the guided walkthrough.
+  const entry = (() => {
+    const params = new URLSearchParams(location.search);
+    const claim = params.get('claim');
+    const out = { sample: params.get('sample') === '1', claim: /^[a-z]{2,20}$/.test(claim || '') ? claim : null, guide: params.get('guide') === '1' };
+    if (location.search && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
+    return out;
+  })();
+
+  function applyEntry() {
+    const d = state.data;
+    if (!d) return;
+    if (entry.claim && d.claims.some((c) => c.id === entry.claim)) {
+      state.active = entry.claim;
+      setChosen(true);
+    }
+    entry.claim = null;
+    render();
+    if (entry.guide && canAct()) {
+      entry.guide = false;
+      focusFlowHeading();
+    }
+  }
+
+  function setChosen(on) {
+    state.chosen = on;
+    try { if (on) sessionStorage.setItem(CHOSEN_KEY, '1'); else sessionStorage.removeItem(CHOSEN_KEY); } catch { /* ignore */ }
+  }
+
+  // Mobile navigation drawer (the sidebar is fixed beside the content from 1024px up).
+  function initDrawer() {
+    const side = byId('sidebar');
+    const openBtn = byId('sb-open');
+    const closeBtn = byId('sb-close');
+    const backdrop = byId('sb-backdrop');
+    if (!side || !openBtn) return;
+    const set = (open) => {
+      side.classList.toggle('is-open', open);
+      backdrop.hidden = !open;
+      openBtn.setAttribute('aria-expanded', String(open));
+      if (open) closeBtn.focus(); else openBtn.focus();
+    };
+    openBtn.addEventListener('click', () => set(true));
+    closeBtn.addEventListener('click', () => set(false));
+    backdrop.addEventListener('click', () => set(false));
+    side.addEventListener('click', (e) => { if (e.target.closest('a') && side.classList.contains('is-open')) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && side.classList.contains('is-open')) set(false); });
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
+    try { state.chosen = sessionStorage.getItem(CHOSEN_KEY) === '1'; } catch { /* ignore */ }
+    initDrawer();
     const accessHint = byId('access-hint');
     if (accessHint) {
       accessHint.replaceChildren('Access: this copy is served at ', mono(BASE_PATH),
@@ -1889,10 +2131,18 @@
         state.active = state.pending[slots[0]].claim;
         render();
         announce('A previous action did not confirm. You can retry it safely; the identical request will be resent.');
+      } else {
+        applyEntry();
+        if (entry.sample) announce('Sample case resumed. Your existing synthetic session was kept.');
       }
     } catch (err) {
-      if (err.status === 401) handleSessionLoss();
-      else showAlert(errorText(err));
+      if (err.status === 401) {
+        handleSessionLoss();
+        if (entry.sample) {
+          await start();
+          applyEntry();
+        }
+      } else showAlert(errorText(err));
     }
   });
 })();

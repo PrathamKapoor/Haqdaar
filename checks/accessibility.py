@@ -13,7 +13,7 @@ with subprocess.Popen(
         page = browser.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(url)
+        page.goto(url + "/workspace")
         for _ in range(20):
             page.keyboard.press("Tab")
             if page.locator("#start-btn").evaluate("(el) => document.activeElement === el"):

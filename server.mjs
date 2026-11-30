@@ -52,11 +52,27 @@ function prune(){
 if(previous) prune();
 if(migrated) save();
 const sessionLifetime=60*60*1000;
-const files={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css']};
+// Landing at the root; the claims workspace keeps its page at /workspace and the legacy /index.html.
+// The workspace page has no trailing slash so its relative app.js and API paths resolve to the root.
+const files={
+  '/':['landing.html','text/html'],
+  '/landing.css':['landing.css','text/css'],
+  '/landing.js':['landing.js','text/javascript'],
+  '/grainient.js':['grainient.js','text/javascript'],
+  '/assets/REACT-BITS-LICENSE.md':['assets/REACT-BITS-LICENSE.md','text/plain'],
+  '/workspace':['index.html','text/html'],
+  '/index.html':['index.html','text/html'],
+  '/app.js':['app.js','text/javascript'],
+  '/style.css':['style.css','text/css'],
+  '/assets/geist.woff2':['assets/geist.woff2','font/woff2'],
+  '/assets/geist-mono.woff2':['assets/geist-mono.woff2','font/woff2'],
+  '/assets/GEIST-OFL.txt':['assets/GEIST-OFL.txt','text/plain']
+};
+const textType=(type)=>type.startsWith('text/') || type==='application/json';
 const server=http.createServer(async(req,res)=>{
   const send=(code,data,type='application/json')=>{
     if(releaseSha) res.setHeader('X-Haqdaar-Release',releaseSha);
-    res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
+    res.writeHead(code,{'Content-Type':type+(textType(type)?'; charset=utf-8':''),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
     res.end(type==='application/json'?JSON.stringify(data):data);
   };
   try{

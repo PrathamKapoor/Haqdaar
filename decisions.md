@@ -133,3 +133,21 @@ Symptoms: Runtime permission denied and systemd daemon reload refused.
 Root cause: The dedicated runtime bin directory had mode 0700 for root. Separately, containerd occupied most of the full runtime tmpfs.
 Regression test: Remote staged process verified as the dedicated account, with complete loopback API smoke and a closed listener after shutdown. The remote wrapper returned a cleanup error after those checks.
 Files: verification.md, handoff.md, decisions.md, flow.md, delivery.md, judge.md
+D-016: Add a landing page in front of the claims workspace
+Date / phase / commit: 2026-11-30, landing redesign, uncommitted working tree
+Context: The root page went straight to the workspace intro. A landing page was needed to explain the sample case and its four steps before entering it.
+Decision: Serve a static landing at / and move the unchanged workspace page to /workspace, keeping /index.html. Add no build step or dependency. The landing CTA uses ?sample=1, which resumes an existing session and starts the sample only after a 401. &claim selects SBI or LIC and &guide=1 shows a walkthrough panel whose steps complete from real case state.
+Why: The documented Node-only startup keeps working. The workspace page has no trailing slash, so its relative app.js and API paths still resolve under the root or an ingress prefix.
+Alternatives considered: Bundling a separate frontend framework would require package installation and a second build. Starting a fresh session on every landing visit would discard simulated submissions.
+Consequences: Browser checks open /workspace. Landing assets are explicit allowlisted routes. Geist is bundled with its OFL text. Landing previews use the fixture's actual request wording, statuses, revision and submission reference.
+Regression test: checks/landing_browser.py covers the landing story, previews, Grainient fallbacks, widths and the guided workbench flow. landing.test.mjs ties the chart to benchmark-india.mjs --summary. The existing browser, accessibility, feedback and workspace checks pass against /workspace.
+Files: server.mjs, public/landing.html, public/landing.css, public/landing.js, public/assets/, public/index.html, public/app.js, public/style.css, checks/, README.md, judge.md, delivery.md, decisions.md, flow.md
+D-017: Guide each claim through four steps and vendor Grainient without a build
+Date / phase / commit: 2026-11-30, workbench and landing refinement, uncommitted working tree
+Context: Visitors could not tell which claim they were viewing or what to do next, preview panes were oversized, and the landing did not explain the problem or show measured evidence.
+Decision: The workbench uses a sidebar and top bar, a claim switcher, and four steps per claim (Choose a claim, Check what’s needed, Review and download the reply, Log the simulated submission and receipt) with one primary next action derived from that claim’s state. All step sections stay rendered so existing selectors, keyboard paths and print output keep working. The landing tells the problem, the SBI/LIC moment, the four steps and the reproduced benchmark. React Bits Grainient is vendored verbatim from revision 8252a56, with only the React wrapper replaced, behind a static fallback.
+Why: Haqdaar has no React runtime or build step, and the documented startup must stay node server.mjs. Reusing the component's own shaders and effect keeps it the actual component while adding no dependency.
+Alternatives considered: Adding React and a bundler would change the launch path. A hand-written gradient would not be the requested component.
+Consequences: Grainient is licensed MIT + Commons Clause and may be used only as part of this site. The chart values must change with the benchmark, which landing.test.mjs enforces.
+Regression test: checks/landing_browser.py, landing.test.mjs and the existing browser checks.
+Files: public/index.html, public/app.js, public/style.css, public/landing.html, public/landing.css, public/landing.js, public/grainient.js, public/assets/REACT-BITS-LICENSE.md, server.mjs, benchmark-india.mjs, landing.test.mjs, checks/landing_browser.py, README.md, judge.md, delivery.md, decisions.md, flow.md

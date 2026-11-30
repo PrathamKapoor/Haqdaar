@@ -31,14 +31,21 @@ if(process.argv.includes('--blind')){
 }else{
   let exact=0;
   let checklist=0;
+  const byLabel={};
+  const summary=process.argv.includes('--summary');
   for(const [index,entry] of cases.entries()){
     const expected=rows[index][5];
     const actual=reconcile(entry.request,entry.documents,entry.recipientEvents).status;
     const comparison=entry.documents.some(document=>document.type===entry.request.type)?'ready':'missing';
     exact+=Number(actual===expected);
     checklist+=Number(comparison===expected);
-    console.log([entry.request.id,entry.institution,expected,actual,comparison].join('\t'));
+    const tally=byLabel[expected]??={total:0,haqdaar:0,checklist:0};
+    tally.total++;
+    tally.haqdaar+=Number(actual===expected);
+    tally.checklist+=Number(comparison===expected);
+    if(!summary) console.log([entry.request.id,entry.institution,expected,actual,comparison].join('\t'));
   }
-  console.log(version+' authored: '+exact+'/'+cases.length+'; type-only checklist: '+checklist+'/'+cases.length);
+  if(summary) console.log(JSON.stringify({version,labels:'authored',cases:cases.length,haqdaar:exact,checklist,byLabel},null,2));
+  else console.log(version+' authored: '+exact+'/'+cases.length+'; type-only checklist: '+checklist+'/'+cases.length);
   assert.equal(exact,cases.length);
 }

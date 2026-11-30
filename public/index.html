@@ -3,124 +3,210 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <meta name="referrer" content="no-referrer">
-  <title>Haqdaar — synthetic claims demonstration</title>
+  <title>Claims workspace · Haqdaar</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%271%27 y=%271%27 width=%2730%27 height=%2730%27 rx=%279%27 fill=%27%230f5c55%27/%3E%3Crect x=%278.5%27 y=%277%27 width=%273.6%27 height=%2718%27 rx=%271.8%27 fill=%27%23f6f4ef%27/%3E%3Crect x=%2719.9%27 y=%277%27 width=%273.6%27 height=%2718%27 rx=%271.8%27 fill=%27%23f6f4ef%27/%3E%3Cpath d=%27M12.1 16.6l2.6 2.6 5.4-6%27 fill=%27none%27 stroke=%27%23e8a54b%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
 
-  <div class="banner" role="note">
-    <strong>Synthetic demonstration.</strong> Every person, claim and document here is fictitious. Nothing is sent to any bank, insurer or government office. <strong>Do not enter real data:</strong> no real names, identifiers, documents or account details.
-  </div>
-
-  <header class="top">
-    <div class="wrap top-inner">
-      <p class="brand"><span class="brand-mark" aria-hidden="true">H</span> Haqdaar</p>
-      <p class="meta" id="version-label" aria-live="polite"></p>
-    </div>
-  </header>
-
-  <main id="main" class="wrap" tabindex="-1">
-    <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="alert" class="alert" role="alert" hidden></div>
-
-    <!-- Intro / start -->
-    <section id="intro" class="card intro" aria-labelledby="intro-title">
-      <h1 id="intro-title">Reconcile what each institution still needs</h1>
-      <p class="lead">A self-guided walkthrough of a fictitious estate claim. You will see what is already supplied, what is missing and what needs clarification — then prepare an itemised reply, review its exact text, and log a simulated submission and receipt inside the demo.</p>
-      <ol class="guide">
-        <li><span>Review</span> the fictitious family, claims and evidence.</li>
-        <li><span>Select</span> the items to answer for one claim. Only open items are pre-selected; attachments are included only if you tick them.</li>
-        <li><span>Prepare</span> the itemised reply text and confirm you reviewed it and its attachments.</li>
-        <li><span>Record</span> a simulated submission. Nothing is sent anywhere.</li>
-        <li><span>Receipt</span>: record a simulated receipt for the latest submission.</li>
-      </ol>
-      <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, insurer, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
-      <p id="access-hint" class="small">Access: open this demo only at the address you were given. Its session, API, protected originals and export all stay under that same address.</p>
-      <noscript><p class="alert">This demo needs JavaScript to load the synthetic case.</p></noscript>
-      <button type="button" id="start-btn" class="btn primary">Start synthetic demo</button>
-
-      <div class="ws-entry" aria-labelledby="ws-entry-title">
-        <h2 id="ws-entry-title">Optional: shared synthetic workspace</h2>
-        <p class="small">A workspace lets the owner invite a helper, partner or admin to the same fictitious case. Only approved synthetic fixtures are used; nothing can be uploaded. Starting a workspace replaces this browser’s current demo session. Joining by invite code replaces a guest (plain demo) session in this browser; a browser already joined as a helper, partner or admin can join again only after this site’s cookie is cleared.</p>
-        <p id="join-note" class="notice warn" role="note" hidden></p>
-        <button type="button" id="ws-start-btn" class="btn secondary">Start synthetic workspace (owner)</button>
-        <form id="join-form" class="join-form" novalidate>
-          <label for="join-code">Invite code</label>
-          <div class="join-row">
-            <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" aria-describedby="join-code-hint">
-            <button type="submit" id="join-btn" class="btn secondary">Join by invite code</button>
-          </div>
-          <p id="join-code-hint" class="small">Paste the synthetic code the workspace owner shared with you. It is not a personal identifier.</p>
-        </form>
+  <div class="app">
+    <!-- Sidebar (desktop) / drawer (mobile) -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary">
+      <div class="sb-head">
+        <a class="brand" href="./" title="Return to the Haqdaar home page">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="currentColor"/><rect x="8.5" y="7" width="3.6" height="18" rx="1.8" fill="#f6f4ef"/><rect x="19.9" y="7" width="3.6" height="18" rx="1.8" fill="#f6f4ef"/><path d="M12.1 16.6l2.6 2.6 5.4-6" fill="none" stroke="#e8a54b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="brand-text"><span class="brand-name">Haqdaar</span><span class="brand-sub">Claims workspace</span></span>
+        </a>
+        <button type="button" class="icon-btn sb-close" id="sb-close" aria-label="Close navigation">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
       </div>
-    </section>
-
-    <!-- Optional synthetic workspace (role-aware) -->
-    <section id="ws-panel" class="card ws-panel" aria-labelledby="ws-title" hidden>
-      <div class="section-head">
-        <h2 id="ws-title" tabindex="-1">Synthetic workspace</h2>
-        <button type="button" id="ws-leave-btn" class="btn ghost small-btn" aria-describedby="ws-leave-hint">Back to start options</button>
-      </div>
-      <p id="ws-leave-hint" class="small">“Back to start options” only hides this workspace in this tab. The session cookie is kept, so reloading the page reopens it.</p>
-      <div id="ws-body"></div>
-    </section>
-
-    <!-- Case workspace -->
-    <div id="workspace" hidden>
-      <section class="card" aria-labelledby="family-title">
-        <div class="section-head">
-          <h2 id="family-title">Case overview</h2>
-          <button type="button" id="restart-btn" class="btn ghost small-btn">Restart demo</button>
+      <nav class="sb-nav" aria-label="Workspace">
+        <div id="case-nav" hidden>
+          <p class="sb-group">Case</p>
+          <ul>
+            <li><a class="sb-link" href="#overview"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg><span>Overview</span></a></li>
+            <li><a class="sb-link" href="#claims-title"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h8"/></svg><span>Request queue</span><span class="sb-count" id="sb-open-count"></span></a></li>
+            <li><a class="sb-link" href="#evidence-title"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2.5h6l3 3v12H6z"/><path d="M12 2.5v3h3M8.5 10h4M8.5 13h4"/></svg><span>Evidence on file</span></a></li>
+            <li><a class="sb-link" href="#sources-title"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 12l4-4M7 9l-2 2a2.8 2.8 0 004 4l2-2M13 11l2-2a2.8 2.8 0 00-4-4L9 7"/></svg><span>Official sources</span></a></li>
+          </ul>
         </div>
-        <p id="family-name" class="lead"></p>
-        <ul id="people" class="people" aria-label="People in this fictitious case"></ul>
-        <div id="summary" class="summary" aria-label="Status summary across all claims"></div>
-      </section>
+        <p class="sb-group">Guide</p>
+        <ul>
+          <li><a class="sb-link" href="#claims-title"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M7.5 10.2l1.8 1.8 3.4-3.8"/></svg><span>Guided steps</span></a></li>
+          <li><a class="sb-link" href="#limits-title"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l7 13H3z"/><path d="M10 8v3.5M10 13.8v.2"/></svg><span>Limitations</span></a></li>
+        </ul>
+        <p class="sb-group">Site</p>
+        <ul>
+          <li><a class="sb-link" href="./"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5L10 4l7 5.5V16H3z"/><path d="M8 16v-4h4v4"/></svg><span>Haqdaar home</span></a></li>
+        </ul>
+      </nav>
+      <div class="sb-foot">
+        <span class="sb-avatar" aria-hidden="true">RF</span>
+        <span class="sb-who"><span class="sb-who-name">Guest session</span><span class="sb-who-sub">Rao family · synthetic</span></span>
+      </div>
+    </aside>
+    <div class="sb-backdrop" id="sb-backdrop" hidden></div>
 
-      <!-- F08 reconcile items · F09 reply · F12 accessibility (keyboard tabs, focus restore, live announcements) -->
-      <section aria-labelledby="claims-title" class="claims-section" data-feature="F08 F09 F12">
-        <h2 id="claims-title" class="section-title">Claims</h2>
-        <p class="small">Use the arrow keys, Home and End to move between claims. Statuses are this demo’s reconciliation, not confirmations from any institution.</p>
-        <div id="claim-tabs" class="tabs" role="tablist" aria-label="Claims"></div>
-        <div id="claim-panel" class="card panel" role="tabpanel" tabindex="0"></div>
-      </section>
+    <div class="app-main">
+      <div class="banner" role="note">
+        <strong>Synthetic demonstration.</strong> Every person, claim and document here is fictitious. Nothing is sent to any bank, insurer or government office. <strong>Do not enter real data:</strong> no real names, identifiers, documents or account details.
+      </div>
 
-      <section class="card" aria-labelledby="evidence-title">
-        <h2 id="evidence-title">Evidence on file</h2>
-        <p class="small">Original fictitious documents provided by the demo case, shown verbatim. Each requirement row also shows the exact text of its linked evidence.</p>
-        <div id="evidence" class="evidence"></div>
-      </section>
+      <header class="top">
+        <button type="button" class="icon-btn sb-open" id="sb-open" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <p class="top-title">Claims workspace</p>
+        <div class="top-chips">
+          <span class="chip chip-brand"><span class="dot" aria-hidden="true"></span>Sample case · synthetic</span>
+          <span class="chip chip-hide-sm">Fixture <span class="mono">india-v1</span></span>
+          <span class="chip chip-hide-sm" title="Every value here is read from the local Haqdaar service.">Local service</span>
+          <p class="meta chip" id="version-label" aria-live="polite"></p>
+        </div>
+      </header>
 
-      <section class="card" aria-labelledby="sources-title">
-        <h2 id="sources-title">Official sources</h2>
-        <p class="small">These links open external official guidance in a new tab. Haqdaar is not affiliated with these institutions and does not submit anything to them. The pages were reviewed on 2026-11-29; they may have changed since, their effective dates are unknown, and they are applied here only to the fictitious examples. Do not contact these institutions about this demo case.</p>
-        <ul id="sources" class="sources"></ul>
-      </section>
+      <main id="main" tabindex="-1">
+        <div class="page">
+          <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+          <div id="alert" class="alert" role="alert" hidden></div>
+
+          <!-- Start screen (no session): split layout -->
+          <section id="intro" class="intro" aria-labelledby="intro-title">
+            <div class="intro-visual" aria-hidden="true">
+              <p class="label">Fig. 01 / Request reconciliation</p>
+              <svg class="intro-diagram" viewBox="0 0 520 300">
+                <g class="d-lines"><path d="M150 82 C 230 82, 230 150, 300 150"/><path d="M150 222 C 230 222, 230 150, 300 150"/><path d="M372 150 H 440"/></g>
+                <g class="d-box"><rect x="20" y="52" width="130" height="60" rx="4"/><text x="34" y="76">SBI · REQUEST</text><text x="34" y="96" class="d-sub">4 lines · 2 open</text></g>
+                <g class="d-box"><rect x="20" y="192" width="130" height="60" rx="4"/><text x="34" y="216">LIC · REQUEST</text><text x="34" y="236" class="d-sub">4 lines · 3 open</text></g>
+                <g class="d-node"><rect x="300" y="122" width="72" height="56" rx="4"/><text x="336" y="146" text-anchor="middle">EVIDENCE</text><text x="336" y="164" text-anchor="middle" class="d-sub">rev. v1</text></g>
+                <g class="d-out"><rect x="440" y="128" width="64" height="44" rx="4"/><text x="472" y="155" text-anchor="middle">REPLY</text></g>
+                <text x="205" y="70" class="d-tag">SUPPLIED</text><text x="205" y="250" class="d-tag d-tag-b">READY</text>
+              </svg>
+              <p class="label">Sample case · Rao family</p>
+              <p class="intro-display">Each institution, its own record.</p>
+            </div>
+            <div class="intro-panel">
+              <p class="label">Start</p>
+              <h1 id="intro-title">Reconcile what each institution still needs</h1>
+              <p class="lead">A self-guided walkthrough of a fictitious estate claim. You will see what is already supplied, what is missing and what needs clarification — then prepare an itemised reply, review its exact text, and log a simulated submission and receipt inside the demo.</p>
+              <ol class="guide">
+                <li><span>Review</span> the fictitious family, claims and evidence.</li>
+                <li><span>Select</span> the items to answer for one claim. Only open items are pre-selected; attachments are included only if you tick them.</li>
+                <li><span>Prepare</span> the itemised reply text and confirm you reviewed it and its attachments.</li>
+                <li><span>Record</span> a simulated submission. Nothing is sent anywhere.</li>
+                <li><span>Receipt</span>: record a simulated receipt for the latest submission.</li>
+              </ol>
+              <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, insurer, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
+              <p id="access-hint" class="small">Access: open this demo only at the address you were given. Its session, API, protected originals and export all stay under that same address.</p>
+              <noscript><p class="alert">This demo needs JavaScript to load the synthetic case.</p></noscript>
+              <div class="intro-actions">
+                <button type="button" id="start-btn" class="btn primary">Start synthetic demo</button>
+                <a class="btn ghost" href="./">Back to Haqdaar home</a>
+              </div>
+
+              <div class="ws-entry" aria-labelledby="ws-entry-title">
+                <p class="label">Optional</p>
+                <h2 id="ws-entry-title">Shared synthetic workspace</h2>
+                <p class="small">A workspace lets the owner invite a helper, partner or admin to the same fictitious case. Only approved synthetic fixtures are used; nothing can be uploaded. Starting a workspace replaces this browser’s current demo session. Joining by invite code replaces a guest (plain demo) session in this browser; a browser already joined as a helper, partner or admin can join again only after this site’s cookie is cleared.</p>
+                <p id="join-note" class="notice warn" role="note" hidden></p>
+                <button type="button" id="ws-start-btn" class="btn secondary">Start synthetic workspace (owner)</button>
+                <form id="join-form" class="join-form" novalidate>
+                  <label for="join-code">Invite code</label>
+                  <div class="join-row">
+                    <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" aria-describedby="join-code-hint">
+                    <button type="submit" id="join-btn" class="btn secondary">Join by invite code</button>
+                  </div>
+                  <p id="join-code-hint" class="small">Paste the synthetic code the workspace owner shared with you. It is not a personal identifier.</p>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- Optional synthetic workspace (role-aware) -->
+          <section id="ws-panel" class="card ws-panel" aria-labelledby="ws-title" hidden>
+            <div class="section-head">
+              <h2 id="ws-title" tabindex="-1">Synthetic workspace</h2>
+              <button type="button" id="ws-leave-btn" class="btn ghost small-btn" aria-describedby="ws-leave-hint">Back to start options</button>
+            </div>
+            <p id="ws-leave-hint" class="small">“Back to start options” only hides this workspace in this tab. The session cookie is kept, so reloading the page reopens it.</p>
+            <div id="ws-body"></div>
+          </section>
+
+          <!-- Case workspace -->
+          <div id="workspace" hidden>
+
+            <section id="overview" class="page-head" aria-labelledby="family-title">
+              <div class="page-head-row">
+                <div>
+                  <p class="label">Sample case · Rao family</p>
+                  <h2 id="family-title" class="page-title">Case overview</h2>
+                  <p id="family-name" class="lead"></p>
+                </div>
+                <button type="button" id="restart-btn" class="btn ghost small-btn">Restart demo</button>
+              </div>
+              <div class="overview-grid">
+                <ul id="people" class="people" aria-label="People in this fictitious case"></ul>
+                <div id="summary" class="summary" aria-label="Status summary across all claims"></div>
+              </div>
+            </section>
+
+            <!-- F08 reconcile items · F09 reply · F12 accessibility (keyboard tabs, focus restore, live announcements) -->
+            <section aria-labelledby="claims-title" class="claims-section" data-feature="F08 F09 F12">
+              <div class="section-bar">
+                <h2 id="claims-title" class="section-title">Choose a claim</h2>
+                <p class="small section-aside">Two sample claims share evidence but keep separate submission histories. Arrow keys, Home and End move between them.</p>
+              </div>
+              <div id="claim-tabs" class="tabs" role="tablist" aria-label="Claims"></div>
+              <div id="claim-panel" class="card panel" role="tabpanel" tabindex="0"></div>
+            </section>
+
+            <section class="card" aria-labelledby="evidence-title">
+              <div class="section-bar">
+                <h2 id="evidence-title" class="section-title">Evidence on file</h2>
+              </div>
+              <p class="small">Original fictitious documents provided by the demo case, shown verbatim. Each requirement row also shows the exact text of its linked evidence.</p>
+              <div id="evidence" class="evidence"></div>
+            </section>
+
+            <section class="card" aria-labelledby="sources-title">
+              <div class="section-bar">
+                <h2 id="sources-title" class="section-title">Official sources</h2>
+              </div>
+              <p class="small">These links open external official guidance in a new tab. Haqdaar is not affiliated with these institutions and does not submit anything to them. The pages were reviewed on 2026-11-29; they may have changed since, their effective dates are unknown, and they are applied here only to the fictitious examples. Do not contact these institutions about this demo case.</p>
+              <ul id="sources" class="sources"></ul>
+            </section>
+          </div>
+
+          <section class="card limits" aria-labelledby="limits-title">
+            <div class="section-bar">
+              <h2 id="limits-title" class="section-title">Limitations</h2>
+            </div>
+            <ul>
+              <li>All data is synthetic. Mira Rao and Tara Rao are fictitious; any resemblance to real people is coincidental.</li>
+              <li>Policy pack reviewed 2026-11-29. Applicability is limited to the examples shown, and effective dates of the underlying rules are unknown.</li>
+              <li>This is not legal or financial advice. Always confirm requirements with the institution using its official guidance.</li>
+              <li>Each institution’s claim is reconciled separately. A nomination recorded with one institution is not used to decide entitlement with another, and the demo does not decide who is entitled or what any claim’s outcome will be.</li>
+              <li>No live submission happens. “Record simulated submission” and “Record simulated receipt” only log simulated events inside this demo. Do not send the downloaded text to anyone.</li>
+              <li>A receipt is tied to the submission it names; only a receipt for the latest submission completes a claim’s cycle.</li>
+              <li>An unconfirmed submission or receipt can be retried, even after reloading this tab: the identical request and key are resent, so it cannot be recorded twice. Closing the tab or restarting the demo discards it.</li>
+              <li>Statuses, evidence links and manifests come from the demo case service; this page does not decide them.</li>
+              <li>In a shared workspace, only the owner can prepare, record or open the protected original. Helpers see a read-only case; partners and admins see only what the workspace service discloses to them. OCR results are synthetic, provider confidence is not verification, and observations marked “Needs review” or “Manual review required” must be checked against the approved synthetic original. Restoring a checkpoint brings back saved lead routes only; filing history, member access and disclosures are preserved.</li>
+              <li>“Back to start options” only hides the workspace in this tab and keeps the session cookie. A browser joined as a helper, partner or admin can join again only after this site’s cookie is cleared.</li>
+            </ul>
+          </section>
+
+          <footer class="foot">
+            <p><a href="./">Haqdaar home</a> · synthetic demonstration · fictitious data only · do not enter real personal data</p>
+          </footer>
+        </div>
+      </main>
     </div>
-
-    <section class="card limits" aria-labelledby="limits-title">
-      <h2 id="limits-title">Limitations</h2>
-      <ul>
-        <li>All data is synthetic. Mira Rao and Tara Rao are fictitious; any resemblance to real people is coincidental.</li>
-        <li>Policy pack reviewed 2026-11-29. Applicability is limited to the examples shown, and effective dates of the underlying rules are unknown.</li>
-        <li>This is not legal or financial advice. Always confirm requirements with the institution using its official guidance.</li>
-        <li>Each institution’s claim is reconciled separately. A nomination recorded with one institution is not used to decide entitlement with another, and the demo does not decide who is entitled or what any claim’s outcome will be.</li>
-        <li>No live submission happens. “Record simulated submission” and “Record simulated receipt” only log simulated events inside this demo. Do not send the downloaded text to anyone.</li>
-        <li>A receipt is tied to the submission it names; only a receipt for the latest submission completes a claim’s cycle.</li>
-        <li>An unconfirmed submission or receipt can be retried, even after reloading this tab: the identical request and key are resent, so it cannot be recorded twice. Closing the tab or restarting the demo discards it.</li>
-        <li>Statuses, evidence links and manifests come from the demo case service; this page does not decide them.</li>
-        <li>In a shared workspace, only the owner can prepare, record or open the protected original. Helpers see a read-only case; partners and admins see only what the workspace service discloses to them. OCR results are synthetic, provider confidence is not verification, and observations marked “Needs review” or “Manual review required” must be checked against the approved synthetic original. Restoring a checkpoint brings back saved lead routes only; filing history, member access and disclosures are preserved.</li>
-        <li>“Back to start options” only hides the workspace in this tab and keeps the session cookie. A browser joined as a helper, partner or admin can join again only after this site’s cookie is cleared.</li>
-      </ul>
-    </section>
-  </main>
-
-  <footer class="wrap foot">
-    <p>Haqdaar synthetic demonstration · fictitious data only · do not enter real personal data</p>
-  </footer>
+  </div>
 </body>
 </html>

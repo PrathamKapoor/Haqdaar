@@ -84,3 +84,5 @@ On a rejected action the route returns a structured error. A storage write fault
 |India fixture|SBI and LIC journey with separate legacy data|domain.mjs, policies.mjs, workspace.mjs, fixtures/, public/, checks/, benchmark-data/|38d74d86fd8923ab1d34d55fabb5a44d266f8774|D-013|
 |Ingress|Exact optional HTTPS origin and scoped cookie|server.mjs, public/, india.test.mjs, contract.md, operations.md|38d74d86fd8923ab1d34d55fabb5a44d266f8774|D-014|
 |Host staging|Record verified artifact, temporary smoke and managed service prerequisites|verification.md, handoff.md|documentation checkpoint|D-015|
+|Landing|Landing page, /workspace route and guided walkthrough|server.mjs, public/, checks/landing_browser.py, README.md, judge.md|uncommitted working tree|D-016|
+|Workbench and landing refinement|Guided four-step flow, SAT-SA-style shell, compact previews with Grainient, reproduced benchmark chart|public/, server.mjs, benchmark-india.mjs, landing.test.mjs, checks/landing_browser.py|uncommitted working tree|D-017|

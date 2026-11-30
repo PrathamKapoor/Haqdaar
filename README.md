@@ -4,7 +4,7 @@ Run the synthetic Rao family case locally with Node.js 24.19.0. No application p
     node --test contract.test.mjs
     node server.mjs
 
-Open http://127.0.0.1:4173 and start the synthetic demo. Review each line of the SBI notice, compare its evidence revision with the prior submission and select the items to include. Prepare and download the text reply. Record a simulated submission and receipt. Switch to LIC to see the same family evidence against a different recipient history.
+Open http://127.0.0.1:4173 for the landing page and choose **Open sample case**, or go straight to the workspace at http://127.0.0.1:4173/workspace. The workspace guides each claim through four steps (Choose a claim, Check what’s needed, Review and download the reply, Log the simulated submission and receipt), with one next action at a time; progress follows that claim’s real state. Opening the sample case resumes an existing session in the same browser instead of resetting it. Review each line of the SBI notice, compare its evidence revision with the prior submission and select the items to include. Prepare and download the text reply. Record a simulated submission and receipt. Switch to LIC to see the same family evidence against a different recipient history.
 
 ## Execution and retention
 The local server keeps up to 128 independent cookie sessions in memory. A session expires after one hour. Expired entries are pruned on API access. Guest state clears on restart. Optional encrypted synthetic workspace storage is explained in operations.md. Reset invalidates the prior session cookie. The service accepts bounded JSON up to 8192 bytes. The bundled source texts and events are fictional. The browser may retain downloaded copies after a reset. Delete downloads directly. The server has no document upload or transfer facility.
@@ -24,6 +24,8 @@ Run `node benchmark.mjs` for the 16 labeled regression scenarios. The output sho
 
 Run `node ocr.mjs` to inspect the bundled original English training image. If Tesseract is installed outside PATH, set TESSERACT_BIN to its executable path. A successful read returns page, SHA-256, literal words, pixel rectangles and provider confidence awaiting review. A missing executable returns manual review. The adapter takes only the approved local fixture. The server exposes that fixture to demo sessions at /api/source/death-v1. No provider binary, language pack, dependency code or government form is redistributed. Tested locally with Tesseract 5.4.0.20240606 and eng. [Tesseract project and license](https://github.com/tesseract-ocr/tesseract)
 
+
+Run `python checks/landing_browser.py` for the landing story, preview controls, Grainient rendering and its reduced-motion and no-WebGL fallbacks, benchmark labels, 320/390/720/1440 px widths and the four-step workbench flow by pointer and keyboard. `node benchmark-india.mjs --summary` prints the per-label counts shown on the landing chart, and landing.test.mjs checks the page against them. The landing uses Geist (SIL Open Font License, public/assets/GEIST-OFL.txt) and the React Bits Grainient background (MIT + Commons Clause, public/assets/REACT-BITS-LICENSE.md), vendored without a build step in public/grainient.js.
 
 The [local judge brief](judge.md), [acceptance matrix](delivery.md), and [operations guide](operations.md) list launch and verification commands.
 

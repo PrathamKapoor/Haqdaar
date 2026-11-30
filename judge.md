@@ -4,7 +4,7 @@
 Families handling assets after a death often receive repeated requests without a reliable record of what each institution already received. Haqdaar links each follow-up item to the exact request wording, evidence revision, previous submission and applicable source. The synthetic Rao case lets judges see this decision in one SBI follow-up, then check the LIC claim for the same family separately.
 
 ## Launch
-Install Node.js 24.19.0. Run `node server.mjs` and open http://127.0.0.1:4173. Choose **Start synthetic demo**. No keys or network access are needed for the application walkthrough. See [README](README.md) for verification commands and [delivery board](delivery.md) for feature evidence.
+Install Node.js 24.19.0. Run `node server.mjs` and open http://127.0.0.1:4173. Choose **Open sample case** on the landing page, or **Start guided walkthrough**. The workspace shows one claim at a time with four guided steps and a single next action. The workspace itself is at http://127.0.0.1:4173/workspace, where **Start synthetic demo** remains available. No keys or network access are needed for the application walkthrough. See [README](README.md) for verification commands and [delivery board](delivery.md) for feature evidence.
 
 Optional **Start synthetic workspace (owner)** opens leads, invite management, fixture OCR review, corrections, sandbox disclosure and local recovery. Use another browser context for a helper, partner or administrator. Keep the judge on the default guest journey.
 
