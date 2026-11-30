@@ -41,6 +41,31 @@
       <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
       <noscript><p class="alert">This demo needs JavaScript to load the synthetic case.</p></noscript>
       <button type="button" id="start-btn" class="btn primary">Start synthetic demo</button>
+
+      <div class="ws-entry" aria-labelledby="ws-entry-title">
+        <h2 id="ws-entry-title">Optional: shared synthetic workspace</h2>
+        <p class="small">A workspace lets the owner invite a helper, partner or admin to the same fictitious case. Only approved synthetic fixtures are used; nothing can be uploaded. Starting a workspace replaces this browser’s current demo session. Joining by invite code replaces a guest (plain demo) session in this browser; a browser already joined as a helper, partner or admin can join again only after this site’s cookie is cleared.</p>
+        <p id="join-note" class="notice warn" role="note" hidden></p>
+        <button type="button" id="ws-start-btn" class="btn secondary">Start synthetic workspace (owner)</button>
+        <form id="join-form" class="join-form" novalidate>
+          <label for="join-code">Invite code</label>
+          <div class="join-row">
+            <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" aria-describedby="join-code-hint">
+            <button type="submit" id="join-btn" class="btn secondary">Join by invite code</button>
+          </div>
+          <p id="join-code-hint" class="small">Paste the synthetic code the workspace owner shared with you. It is not a personal identifier.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Optional synthetic workspace (role-aware) -->
+    <section id="ws-panel" class="card ws-panel" aria-labelledby="ws-title" hidden>
+      <div class="section-head">
+        <h2 id="ws-title" tabindex="-1">Synthetic workspace</h2>
+        <button type="button" id="ws-leave-btn" class="btn ghost small-btn" aria-describedby="ws-leave-hint">Back to start options</button>
+      </div>
+      <p id="ws-leave-hint" class="small">“Back to start options” only hides this workspace in this tab. The session cookie is kept, so reloading the page reopens it.</p>
+      <div id="ws-body"></div>
     </section>
 
     <!-- Case workspace -->
@@ -86,6 +111,8 @@
         <li>A receipt is tied to the submission it names; only a receipt for the latest submission completes a claim’s cycle.</li>
         <li>An unconfirmed submission or receipt can be retried, even after reloading this tab: the identical request and key are resent, so it cannot be recorded twice. Closing the tab or restarting the demo discards it.</li>
         <li>Statuses, evidence links and manifests come from the demo case service; this page does not decide them.</li>
+        <li>In a shared workspace, only the owner can prepare, record or open the protected original. Helpers see a read-only case; partners and admins see only what the workspace service discloses to them. OCR results are synthetic, provider confidence is not verification, and observations marked “Needs review” or “Manual review required” must be checked against the approved synthetic original. Restoring a checkpoint brings back saved lead routes only; filing history, member access and disclosures are preserved.</li>
+        <li>“Back to start options” only hides the workspace in this tab and keeps the session cookie. A browser joined as a helper, partner or admin can join again only after this site’s cookie is cleared.</li>
       </ul>
     </section>
   </main>

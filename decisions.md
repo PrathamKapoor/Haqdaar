@@ -52,3 +52,30 @@ Symptom: Unknown action could record a submission. Receipt retry with extra igno
 Root cause: Missing action allowlist and retry signature bound to an unused property.
 Regression test: contract.test.mjs, unknown domain actions and replayed receipts remain idempotent.
 Files: domain.mjs, contract.test.mjs, public/app.js, README.md, decisions.md, flow.md, handoff.md
+D-007: Add scoped local synthetic workspace and isolated recovery
+Date / phase / commit: 2026-11-30, non-AWS local work, uncommitted
+Context: The guest journey had isolated sessions but no case memberships, mutable follow-up or reproducible recovery.
+Decision: Keep guest flow stable and add a workspace with narrow role capabilities, approved fixtures, revision lineage, manual leads, sandbox consent and review. Offer optional authenticated encryption for bounded local state and a checkpoint for low-risk annotations.
+Why: The case revision and recipient manifests must remain consistent through retries, access changes and restore. Node regression tests exercise access, lost replies, version changes, receipt isolation and copied storage.
+Alternatives considered: Shared unrestricted uploads and a general claim intake were outside the synthetic bounds. Guest remains ephemeral.
+Consequences: Real evidence, institution credentials and production retention need separate engineering and validation.
+Files: workspace.mjs, state-store.mjs, server.mjs, domain.mjs, ocr.mjs, fixtures/death-low-quality.png, workspace.test.mjs, contract.md, .gitignore, README.md, operations.md, delivery.md, handoff.md, flow.md
+D-008: Bind evidence decisions to dated institution passages
+Date / phase / commit: 2026-11-30, non-AWS local work, uncommitted
+Context: The prior source cards used one general link per institution and no effective date.
+Decision: Store two narrow versioned policy packs with exact passage locators. Preserve old synthetic submission policy snapshots and separate section applicability, institution revision and PDF revision.
+Why: RBI section E paragraphs 282–286 establish 1 April 2026 and Annex V. SBI's settlement page gives 16 December 2025 and its form says Annex I-A. California's instructions show revision on 5 May 2022.
+Alternatives considered: Inferring a California legal effective date from the PDF would be unsupported.
+Consequences: Known fixture routes remain separate from real entitlement or filing decisions.
+Files: policies.mjs, policies.test.mjs, domain.mjs, delivery.md, judge.md, decisions.md, flow.md, handoff.md
+D-009: Repair mobile claim tabs and add local judge evidence
+Date / phase / commit: 2026-11-30, non-AWS local work, uncommitted
+Context: The California tab label clipped at a 390 px viewport. The baseline had no local recording or blind fixture export.
+Decision: Stack tabs on phones, preserve role, focus and orientation, and supply role-aware browser controls. Record the exact judge flow through Chromium. Freeze stable IDs on the original 16 authored scenarios and export input-only fixtures for blind review.
+Why: Chromium checks cover tab widths and keyboard navigation. Independent labeling must occur before a reviewer sees expected outcomes.
+Alternatives considered: Scrolling the single-row tab left the full label outside the initial viewport.
+Consequences: Automated accessibility checks have separate scope from manual screen-reader use.
+Symptom: Long institution name was cropped at the right edge of the phone tab strip.
+Root cause: Tab minimum widths and nonshrinking content overflowed the horizontal scroll container.
+Regression test: checks/accessibility.py checks the tab bounds, accessible orientation and selection at three widths.
+Files: public/app.js, public/index.html, public/style.css, checks/accessibility.py, checks/workspace_browser.py, checks/record_demo.py, benchmark.mjs, benchmark-data/, judge.md, delivery.md, decisions.md, flow.md, handoff.md

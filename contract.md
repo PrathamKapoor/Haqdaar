@@ -6,3 +6,21 @@ SBI https://sbi.bank.in/en/web/personal-banking/information-services/deceased-se
 California https://sco.ca.gov/upd_claim_filinginstr_heirs.html
 
 The submission event stores the exact itemized reply, its policy, reviewed revisions, timestamp and synthetic actor. Replaying an identical mutation key within the same session returns current state without appending an event. Reusing it with changed input conflicts. Clarification and missing items can be included as text without any attachments. The synthetic receipt explicitly names its submission. Only the training image has an original binary in this slice.
+
+## Local synthetic workspace v2 contract
+Existing demo paths and selectors remain compatible. POST /api/start accepts {} for a guest or {"mode":"workspace"} for an isolated synthetic owner. No arbitrary uploads, real identities or live delivery. GET /api/workspace returns {role,version,caseId,leads,invites,disclosures,decisions,notices}. Owner-only mutations use POST /api/workspace with action and current version. Identical mutation key replay returns current view. Conflicting reuse returns 409. Action names and payload fields are below.
+
+- invite: {role:"helper"|"partner"|"admin",claim?}. Partner is scoped to one claim. Return a one-time join code, expires in 15 minutes. Result also includes ongoing member id.
+- join: {code}. Unauthenticated one-time redemption changes cookie. Guests cannot inherit workspace access. revoke: {member}; immediately invalidates join credentials and redeemed session access.
+- lead: {route:"sbi"|"california"|"unknown"}. Add exactly one fixed synthetic manual lead for each route; outside-coverage lead displays manual review and no inferred ownership.
+- extract: {fixture:"death-v1"|"low-quality"}. Run local OCR on fixed fixture or expose its manual review route. Store page/boxes/digest with provider output, awaiting review.
+- correct: {fixture:"death-v1",subject:"person-mira"|"person-tara"}. Create an immutable revision from the fixture after review. Mark disputed attribution for clarification; never alter the old manifest.
+- amend: {claim:"sbi",item:"authority"}. Add a fixed synthetic request clarification with version history. Preserve the original exact line separately.
+- disclose: {claim,submission}. Owner approves an exact historical submission manifest for a sandbox reviewer; withdraw: {claim,submission}. Reviewer sees only approved claim summaries and scoped manifest IDs. No file or export access. Receipt is independent of reviewer decision.
+- review: {claim,submission,outcome:"follow-up"|"reviewed"}. Scoped partner records a labeled sandbox decision against an active disclosure. No entitlement decision.
+- retire: {claim}. Case-scoped synthetic policy review administrator disables new reply/record actions for that route; historical manifests remain readable.
+- export: owner reads GET /api/workspace/export. Emits synthetic case records without session tokens, invite codes or retry keys. delete: owner deletes active case, revokes related sessions and derivatives, with external downloads under operator control.
+
+All writes other than join carry {version,key}. Workspaces are bound to opaque cookie tokens. API version increments on accepted changes. Cross-case and scope checks apply to reads, exports, files and mutations. Inbox entries are local and synthetic. A standalone route-specific case view is selected from the existing claims tabs. The judge journey remains independent of optional synthetic workspace setup.
+
+Direct claim view: GET /api/claims/sbi or /api/claims/california returns one visible claim and case version. It denies inaccessible roles or a claim outside the helper's assigned scope. The original source link and role-controlled briefing remain separate from a claim submission.

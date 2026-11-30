@@ -15,7 +15,8 @@
   const ACTIONABLE = new Set(['missing', 'clarify']);
   const STORE_KEY = 'haqdaar-pending-v2';
   const LEGACY_STORE_KEY = 'haqdaar-pending-v1';
-  const SOURCE_CAVEAT = 'External official guidance, reviewed 2026-11-29. Effective dates are unknown and applicability is limited to this fictitious example.';
+  // Source caveats are built per claim from claim.effectiveDate and claim.scope (see sourceCaveat).
+  const DATE_KINDS_NOTE = 'Check the dated passages in “Rule sources” and each item’s citations. A regulator applicability date, a bank revision date and a document revision date are different things; none of them is by itself the legal effective date.';
   const NO_SEND = 'This text is fictitious. Do not send it to any bank, office or person.';
 
   const state = {
@@ -30,8 +31,37 @@
     open: new Set(), // ids of <details> the user has expanded (kept across re-renders)
     busy: false,
     notice: {},      // claimId -> {type, text}
-    lastFocus: null  // F12: id of the last focused element, restored if a re-render drops focus
+    lastFocus: null, // F12: id of the last focused element, restored if a re-render drops focus
+    // Optional synthetic workspace
+    ws: null,        // latest GET /api/workspace view, or null when not in a workspace
+    wsNotice: null,  // {type, text}
+    wsPending: null, // immutable unconfirmed mutation body, resent verbatim on retry
+    lastInvite: null, // {code, member, role, claim} from the latest invite
+    caseBlocked: null, // message when the role has no case view
+    leftRole: null,  // role whose workspace view was hidden with "Back to start options" (cookie still held)
+    wsForm: { inviteRole: 'helper', inviteClaim: '', leadRoute: '', extractFixture: 'death-v1', correctSubject: 'person-mira', discloseClaim: '', discloseSubmission: '', retireClaim: '' }
   };
+
+  const WS_ROLES = { owner: 'Owner', helper: 'Helper (read-only case)', partner: 'Partner (disclosed submissions only)', admin: 'Admin' };
+  const FIXTURES = [['death-v1', 'Approved synthetic death record (death-v1)'], ['low-quality', 'Approved synthetic low-quality scan (low-quality)']];
+  const SUBJECTS = [['person-mira', 'Mira Rao (fictitious, deceased)'], ['person-tara', 'Tara Rao (fictitious, claimant)']];
+  const FALLBACK_CLAIMS = ['sbi', 'california'];
+  const LEAD_UNKNOWN = 'unknown';
+  const LEAD_UNKNOWN_LABEL = 'Outside supported routes / manual review';
+  const OCR_STATES = {
+    manual: 'Manual review required',
+    'needs-review': 'Needs review'
+  };
+
+  function wsRole() { return state.ws ? String(state.ws.role || '') : null; }
+  // Outside a workspace the original single-user demo keeps every action. Inside one, only the owner acts.
+  function canAct() { return !state.ws || wsRole() === 'owner'; }
+  function roleCanReadCase() { return !state.ws || wsRole() === 'owner' || wsRole() === 'helper'; }
+  function retiredClaims() {
+    const r = state.ws && state.ws.retired;
+    if (!r) return new Set();
+    return new Set((Array.isArray(r) ? r : Object.keys(r)).map((x) => String(x && typeof x === 'object' ? (x.claim ?? x.id) : x)));
+  }
 
   // ---------- helpers ----------
   function el(tag, attrs, ...children) {
@@ -321,8 +351,13 @@
 
   function handleSessionLoss() {
     state.data = null;
+    state.ws = null;
+    state.wsPending = null;
+    state.lastInvite = null;
+    state.caseBlocked = null;
     resetLocal();
     $('#workspace').hidden = true;
+    $('#ws-panel').hidden = true;
     $('#intro').hidden = false;
     $('#version-label').textContent = '';
   }
@@ -349,6 +384,11 @@
         await api('POST', '/api/start', {});
         resetLocal();
         state.data = null;
+        state.ws = null;
+        state.wsPending = null;
+        state.lastInvite = null;
+        state.caseBlocked = null;
+        state.leftRole = null;
         state.active = null;
         await loadCase();
         $('#intro').hidden = true;
@@ -366,8 +406,162 @@
     try { await loadCase(); } catch (e) { if (e.status === 401) { handleSessionLoss(); showAlert(errorText(e)); } }
   }
 
+  // ---------- optional synthetic workspace ----------
+  // Returns the view, or null when this session has no workspace (401/404/405 from a plain demo or older service).
+  async function loadWorkspace() {
+    try {
+      const { data } = await api('GET', '/api/workspace');
+      if (!data || typeof data !== 'object' || !data.role) throw Object.assign(new Error('Unexpected workspace format.'), { status: 500 });
+      state.ws = data;
+      return data;
+    } catch (err) {
+      if ([401, 403, 404, 405].includes(err.status)) { state.ws = null; return null; }
+      throw err;
+    }
+  }
+
+  // Every workspace change can alter what the case shows (leads, extraction, corrections, amendments,
+  // retirement, restore), so the case is always reloaded afterwards. loadCase() drops any prepared
+  // reply whose case version no longer matches, and resets selections whose requirements changed.
+  async function refreshAll() {
+    const ws = await loadWorkspace();
+    if (!ws) {
+      const had = !!(state.data);
+      if (had) await resync();
+      return;
+    }
+    if (roleCanReadCase()) {
+      try {
+        await loadCase();
+        state.caseBlocked = null;
+      } catch (err) {
+        if (err.status === 401) throw err;
+        state.data = null;
+        state.caseBlocked = err.status === 403 ? `The case view is not available to the ${wsRole()} role.` : errorText(err);
+      }
+    } else {
+      // Partners and admins never load the case: drop any case data and drafts from a previous context.
+      if (state.data) { resetLocal(); state.data = null; }
+      state.caseBlocked = `The ${wsRole()} role works from the workspace view only; the case and its originals are not shown.`;
+    }
+    render();
+  }
+
+  function setWsNotice(type, text) {
+    state.wsNotice = { type, text };
+    announce(text);
+  }
+
+  async function startWorkspace() {
+    await guarded(async () => {
+      showAlert('');
+      try {
+        await api('POST', '/api/start', { mode: 'workspace' });
+        handleSessionLoss();
+        state.leftRole = null;
+        await refreshAll();
+        if (!state.ws) throw Object.assign(new Error('The service did not open a workspace.'), { status: 500 });
+        setWsNotice('ok', 'Synthetic workspace started. You are the owner.');
+        queueFocus('ws-title');
+      } catch (err) {
+        if (err.status === 401) handleSessionLoss();
+        showAlert(errorText(err));
+      }
+    });
+  }
+
+  // Joining always starts from a fresh local context: no case, selection, draft or pending retry
+  // from a previous role can leak into the joined member's view.
+  async function joinWorkspace(code) {
+    const c = String(code || '').trim();
+    if (!c) { showAlert('Enter the invite code you were given.'); focusEl('join-code'); return; }
+    await guarded(async () => {
+      showAlert('');
+      try {
+        await api('POST', '/api/workspace', { action: 'join', code: c });
+        handleSessionLoss();
+        state.leftRole = null;
+        await refreshAll();
+        if (!state.ws) throw Object.assign(new Error('The service did not return a workspace view.'), { status: 500 });
+        const jc = byId('join-code'); if (jc) jc.value = '';
+        setWsNotice('ok', `Joined the synthetic workspace as ${roleLabel(wsRole())}. This membership replaced any guest demo session in this browser.`);
+        queueFocus('ws-title');
+      } catch (err) {
+        // A browser that is still joined as a non-owner member cannot join again until its cookie is cleared.
+        const stillMember = state.leftRole && state.leftRole !== 'owner'
+          ? ` This browser is still joined as ${roleLabel(state.leftRole)}; it can join again only after this site’s cookie is cleared. Reload the page to return to that workspace.`
+          : '';
+        if (err.status === 401) { handleSessionLoss(); showAlert('That invite code was not accepted or has been revoked. Ask the owner for a new code.'); return; }
+        showAlert((err.status === 400 || err.status === 403 || err.status === 404 || err.status === 409
+          ? `That invite code was not accepted: ${err.message}`
+          : errorText(err)) + stillMember);
+        queueFocus('join-code');
+      }
+    });
+  }
+
+  const ACTION_DONE = {
+    invite: 'Invite created. Share the code only with the intended synthetic participant.',
+    revoke: 'Member revoked.',
+    lead: 'Lead route recorded.',
+    extract: 'Synthetic OCR extraction recorded. Check the observations and any manual review flags.',
+    correct: 'Correction recorded against the approved fixture.',
+    amend: 'Amendment recorded. The case was reloaded; any draft for an older case version was cleared.',
+    disclose: 'Submission disclosed to partners.',
+    withdraw: 'Disclosure withdrawn.',
+    review: 'Partner review recorded.',
+    retire: 'Claim retired.',
+    checkpoint: 'Checkpoint saved.',
+    restore: 'Checkpoint restored: lead routes are back to their saved state. Filing history, member access and disclosures were kept. The case was reloaded; drafts for older versions were cleared.',
+    delete: 'Workspace deleted.'
+  };
+
+  // Mutations are frozen before sending. A network/5xx failure keeps the identical body (same key)
+  // for "Retry"; 400/409 means it was not applied and the latest view is reloaded.
+  async function wsAct(action, payload, focusAfter) {
+    if (state.busy || !state.ws) return;
+    const body = state.wsPending && state.wsPending.action === action && !payload
+      ? state.wsPending
+      : { action, key: newKey(), version: state.ws.version, ...(payload || {}) };
+    state.wsPending = body;
+    await guarded(async () => {
+      let data;
+      try {
+        ({ data } = await api('POST', '/api/workspace', body));
+      } catch (err) {
+        if (err.status === 401) { handleSessionLoss(); showAlert(errorText(err)); return; }
+        if (err.status === 400 || err.status === 403 || err.status === 409) {
+          state.wsPending = null;
+          setWsNotice('error', err.status === 409
+            ? `Not applied: the workspace changed (${err.message}). The latest view is loaded — review it and try again.`
+            : `Not applied: ${err.message}`);
+          try { await refreshAll(); } catch (e) { if (e.status === 401) { handleSessionLoss(); showAlert(errorText(e)); } }
+          return;
+        }
+        setWsNotice('error', `${errorText(err)} Use “Retry ${action}” — it resends the identical request with the same key.`);
+        queueFocus('ws-retry-btn');
+        return;
+      }
+      state.wsPending = null;
+      if (action === 'invite' && data && typeof data === 'object') {
+        state.lastInvite = { code: data.code, member: data.member, role: body.role, claim: body.claim };
+      }
+      if (action === 'delete') {
+        handleSessionLoss();
+        announce(ACTION_DONE.delete);
+        showAlert('The synthetic workspace was deleted. Start again to continue.');
+        queueFocus('start-btn');
+        return;
+      }
+      setWsNotice('ok', ACTION_DONE[action] || 'Done.');
+      try { await refreshAll(); } catch (e) { if (e.status === 401) { handleSessionLoss(); showAlert(errorText(e)); return; } setWsNotice('error', errorText(e)); }
+      if (focusAfter) queueFocus(focusAfter);
+    });
+  }
+
   // F09: prepare the itemised reply text (backend-owned; creates no event).
   async function prepareReply(claim) {
+    if (!canAct() || retiredClaims().has(claim.id)) return;
     if (state.pending[`record:${claim.id}`]) return;
     const items = orderedSelection(claim);
     if (!items.length) {
@@ -409,7 +603,7 @@
 
   // F09: record a simulated submission. The request is frozen in sessionStorage before sending.
   async function record(claim) {
-    if (state.busy) return;
+    if (state.busy || !canAct()) return;
     const slot = `record:${claim.id}`;
     let p = state.pending[slot];
     if (!p) {
@@ -441,7 +635,7 @@
 
   // F09: record a simulated receipt for the latest submission.
   async function acknowledge(claim) {
-    if (state.busy) return;
+    if (state.busy || !canAct()) return;
     const slot = `ack:${claim.id}`;
     let p = state.pending[slot];
     if (!p) {
@@ -544,21 +738,44 @@
     const d = state.data;
     $('#start-btn').disabled = state.busy;
     $('#start-btn').textContent = state.busy && !d ? 'Starting…' : 'Start synthetic demo';
-    if (!d) return;
+    for (const id of ['ws-start-btn', 'join-btn', 'join-code']) { const n = byId(id); if (n) n.disabled = state.busy; }
+    const joinNote = byId('join-note');
+    if (joinNote) {
+      joinNote.textContent = leftNote(state.leftRole);
+      joinNote.hidden = !state.leftRole || !!state.ws;
+    }
 
     // F12: keep keyboard focus stable across full re-renders.
     const ae = document.activeElement;
     const lost = !ae || ae === document.body;
     const activeId = !lost && ae.id ? ae.id : null;
 
-    $('#version-label').textContent = `Case version ${d.version}${d.synthetic ? ' · synthetic' : ''}`;
+    if (state.ws || d) $('#intro').hidden = true;
+    $('#ws-panel').hidden = !state.ws;
+    if (state.ws) renderWorkspace(state.ws);
+    if (!d) {
+      if (state.ws) {
+        $('#workspace').hidden = true;
+        $('#version-label').textContent = `Workspace version ${state.ws.version ?? '—'} · ${WS_ROLES[wsRole()] || wsRole()} · synthetic`;
+        restoreFocus(activeId, lost);
+      }
+      return;
+    }
+    $('#workspace').hidden = false;
+
+    $('#version-label').textContent = `Case version ${d.version}${d.synthetic ? ' · synthetic' : ''}` +
+      (state.ws ? ` · workspace v${state.ws.version ?? '—'} · ${WS_ROLES[wsRole()] || wsRole()}` : '');
     $('#restart-btn').disabled = state.busy;
+    $('#restart-btn').hidden = !canAct();
     renderOverview(d);
     renderTabs(d);
     renderPanel(d);
     renderEvidence(d);
     renderSources(d);
+    restoreFocus(activeId, lost);
+  }
 
+  function restoreFocus(activeId, lost) {
     const target = focusTarget || activeId || (lost ? state.lastFocus : null);
     if (target) {
       const n = byId(target);
@@ -602,7 +819,20 @@
         el('span', { class: 'stat-l' }, STATUS[k].label))));
   }
 
+  // F12: tabs stack vertically below 640px (see style.css); expose the matching orientation.
+  // Arrow keys in both axes move between tabs regardless.
+  const wideTabs = window.matchMedia ? window.matchMedia('(min-width: 640px)') : null;
+  function syncTabOrientation() {
+    const wrap = $('#claim-tabs');
+    if (wrap) wrap.setAttribute('aria-orientation', !wideTabs || wideTabs.matches ? 'horizontal' : 'vertical');
+  }
+  if (wideTabs) {
+    if (wideTabs.addEventListener) wideTabs.addEventListener('change', syncTabOrientation);
+    else if (wideTabs.addListener) wideTabs.addListener(syncTabOrientation);
+  }
+
   function renderTabs(d) {
+    syncTabOrientation();
     const wrap = $('#claim-tabs');
     wrap.replaceChildren(...d.claims.map((c, idx) => {
       const open = c.items.filter((i) => ACTIONABLE.has(i.status)).length;
@@ -659,18 +889,125 @@
           el('div', null, el('dt', null, 'Route'), el('dd', null, claim.locator || '—')),
           el('div', null, el('dt', null, 'Policy pack'), el('dd', { class: 'mono' }, claim.policy || 'unknown')),
           el('div', null, el('dt', null, 'Official guidance'), el('dd', null, sourceLink(claim.source)))),
-        el('p', { class: 'small' }, el('strong', null, 'Source uncertainty: '), SOURCE_CAVEAT,
+        el('p', { class: 'small' }, el('strong', null, 'Source dates and scope: '), sourceCaveat(claim),
           ' Statuses below are this demo’s reconciliation, not a confirmation from the institution.')),
-      renderSteps(claim, flags, sel, replyCurrent),
-      stale ? el('p', { class: 'notice error' }, stale) : null,
-      notice ? el('p', { class: `notice ${notice.type}` }, notice.text) : null,
-      renderRationale(claim, flags),
-      renderItems(claim, sel),
-      renderReview(claim, sel, reply, replyCurrent),
-      renderRecord(claim, flags, reply, replyCurrent),
+      renderRuleSources(claim),
+      retiredClaims().has(String(claim.id))
+        ? el('p', { class: 'notice error' }, 'This claim was retired in the synthetic workspace. No new reply can be prepared for it.')
+        : null,
+      ...(canAct() ? [
+        renderSteps(claim, flags, sel, replyCurrent),
+        stale ? el('p', { class: 'notice error' }, stale) : null,
+        notice ? el('p', { class: `notice ${notice.type}` }, notice.text) : null,
+        renderRationale(claim, flags),
+        renderItems(claim, sel),
+        renderReview(claim, sel, reply, replyCurrent),
+        renderRecord(claim, flags, reply, replyCurrent)
+      ] : [
+        el('p', { class: 'notice ok' }, `Read-only view for the ${WS_ROLES[wsRole()] || wsRole()} role. Only the workspace owner can select items, prepare replies or record simulated events.`),
+        renderItemsReadOnly(claim)
+      ]),
       renderTimeline(claim, flags),
       renderRelatedEvidence(claim)
     ].filter((c) => c !== null && c !== undefined && c !== false));
+  }
+
+  function dateLine(rec) {
+    if (!rec || (!rec.date && !rec.dateKind)) return null;
+    const kind = String(rec.dateKind || 'date').replace(/[-_]/g, ' ');
+    return `${kind}: ${rec.date || 'unknown'}`;
+  }
+
+  function isUnknownValue(v) {
+    return v === null || v === undefined || v === '' || (typeof v === 'string' && /^\s*unknown\s*$/i.test(v));
+  }
+
+  // claim.effectiveDate: a date string, "unknown"/null, or an object such as {date, kind, note}.
+  // Only a stated value is shown as the legal effective date; anything else is reported as unknown.
+  function effectiveDateText(claim) {
+    const v = claim && claim.effectiveDate;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const date = v.date ?? v.value;
+      const note = v.note ?? v.detail ?? v.reason;
+      if (isUnknownValue(date)) return `Legal effective date: unknown${note ? ` (${note})` : ''}.`;
+      return `Legal effective date: ${date}${note ? ` (${note})` : ''}.`;
+    }
+    if (isUnknownValue(v)) return 'Legal effective date: unknown — the sources here do not state when these rules took legal effect.';
+    return `Legal effective date: ${typeof v === 'object' ? describe(v) : String(v)}.`;
+  }
+
+  // claim.scope: free text or an object describing where the guidance applies.
+  function applicabilityText(claim) {
+    const v = claim && claim.scope;
+    const text = isUnknownValue(v) ? null : (typeof v === 'object' ? describe(v) : String(v));
+    return text && text !== '—'
+      ? `Applicability: ${text}. Shown here for this fictitious example only.`
+      : 'Applicability: not stated; shown here for this fictitious example only.';
+  }
+
+  function sourceCaveat(claim) {
+    return `External official guidance, reviewed 2026-11-29. ${DATE_KINDS_NOTE} ${effectiveDateText(claim)} ${applicabilityText(claim)}`;
+  }
+
+  // Claim-level rule sources: [{id,title,url,locator,detail,dateKind,date}]. dateKind distinguishes
+  // e.g. a review date from an effective date; the UI never treats one as the other.
+  function renderRuleSources(claim) {
+    const rs = Array.isArray(claim.ruleSources) ? claim.ruleSources : [];
+    if (!rs.length) return null;
+    return el('section', { class: 'rule-sources', 'aria-labelledby': `rs-${claim.id}` },
+      el('h4', { id: `rs-${claim.id}` }, 'Rule sources for this claim'),
+      el('ul', { class: 'cite-list' }, rs.map((s) => el('li', { id: `rs-${claim.id}-${s.id}` },
+        sourceLink(s.url, s.title || s.id),
+        el('span', { class: 'small' }, ' · ID ', mono(s.id)),
+        s.locator ? el('span', { class: 'small cite-line' }, `Locator: ${s.locator}`) : null,
+        s.detail ? el('span', { class: 'small cite-line' }, s.detail) : null,
+        dateLine(s) ? el('span', { class: 'small cite-line' }, dateLine(s)) : null))),
+      el('p', { class: 'small' }, `${DATE_KINDS_NOTE} ${effectiveDateText(claim)}`));
+  }
+
+  // Item citations are citation records. A record may be a source ID string, or an object that names
+  // its source (source / sourceId / ruleSource / id) and may add its own locator, detail or date.
+  function citationRecords(claim, item) {
+    const list = Array.isArray(item.citations) ? item.citations : [];
+    const rs = Array.isArray(claim.ruleSources) ? claim.ruleSources : [];
+    return list.map((c) => {
+      if (typeof c === 'string') return { ...(rs.find((s) => s.id === c) || { id: c, unresolved: true }) };
+      if (!c || typeof c !== 'object') return { id: String(c), unresolved: true };
+      const ref = c.source ?? c.sourceId ?? c.ruleSource ?? c.id;
+      const base = rs.find((s) => s.id === ref);
+      return { ...(base || {}), ...c, id: ref ?? c.id, unresolved: !base && !c.url };
+    });
+  }
+
+  function renderCitations(claim, item) {
+    const recs = citationRecords(claim, item);
+    if (!recs.length) return el('p', { class: 'small' }, 'No citation records for this item.');
+    return el('ul', { class: 'cite-list small' }, recs.map((r) => el('li', null,
+      r.url ? sourceLink(r.url, r.title || r.id) : el('span', null, r.title || 'Citation ', mono(r.id || 'unknown')),
+      r.unresolved ? el('span', null, ' — not found among this claim’s rule sources; treat as unverified') : null,
+      r.locator ? el('span', { class: 'cite-line' }, `Locator: ${r.locator}`) : null,
+      r.detail ? el('span', { class: 'cite-line' }, r.detail) : null,
+      dateLine(r) ? el('span', { class: 'cite-line' }, dateLine(r)) : null)));
+  }
+
+  function renderItemsReadOnly(claim) {
+    return el('section', { class: 'items', 'aria-labelledby': `ro-${claim.id}` },
+      el('h4', { id: `ro-${claim.id}` }, 'Requirements (read-only)'),
+      el('ul', { class: 'item-list' }, claim.items.map((item) => {
+        const st = STATUS[item.status] || { label: String(item.status), hint: 'Unrecognised status from the case service', cls: '' };
+        const detId = `det-${claim.id}-${item.id}`;
+        return el('li', { class: 'item' },
+          el('div', { class: 'item-body' },
+            el('p', { class: 'item-wording' }, item.wording),
+            el('div', { class: 'item-meta' },
+              el('span', { class: `badge ${st.cls}` }, st.label),
+              el('span', { class: 'small' }, item.revision ? `Revision on file: ${item.revision}` : 'No revision on file'),
+              item.reason ? el('p', { class: 'reason' }, item.reason) : null),
+            el('details', { class: 'preview', id: detId, open: state.open.has(detId), ontoggle: (e) => toggleOpen(detId, e.currentTarget.open) },
+              el('summary', { id: `${detId}-s` }, 'Exact evidence, manifest references and source',
+                el('span', { class: 'sr-only' }, ` for “${item.wording}”`)),
+              renderRowDetail(claim, item))));
+      })));
   }
 
   function renderSteps(claim, flags, sel, replyCurrent) {
@@ -784,8 +1121,9 @@
         el('li', null, 'Evidence: ', evs.length ? joinNodes(evs.map(({ ev }) => mono(ev.id)), ', ') : 'none'),
         el('li', null, 'Recorded submissions containing this item: ',
           subs.length ? joinNodes(subs.map((e) => mono(e.reference)), ', ') : 'none')),
+      Array.isArray(item.citations) ? [el('p', { class: 'h4' }, 'Citations'), renderCitations(claim, item)] : null,
       el('p', { class: 'h4' }, 'Source'),
-      el('p', { class: 'small' }, sourceLink(claim.source, 'Official guidance for this route'), ' — ', SOURCE_CAVEAT,
+      el('p', { class: 'small' }, sourceLink(claim.source, 'Official guidance for this route'), ' — ', sourceCaveat(claim),
         ' The status shown is this demo’s reconciliation, not a confirmation from the institution.'));
   }
 
@@ -814,7 +1152,7 @@
         el('p', { class: 'small' }, 'Ready and already-supplied items are never added automatically; each attachment above is here because it is ticked.'));
     }
     box.append(el('button', { type: 'button', class: 'btn primary', id: 'prepare-btn',
-      disabled: state.busy || !items.length || !!pendingRecord, onclick: () => prepareReply(claim) },
+      disabled: state.busy || !items.length || !!pendingRecord || retiredClaims().has(String(claim.id)), onclick: () => prepareReply(claim) },
     state.busy ? 'Working…' : replyCurrent ? 'Prepare again' : 'Prepare reply text'));
 
     if (replyCurrent) {
@@ -843,9 +1181,31 @@
             el('label', { for: reviewId, class: 'item-wording' },
               `I reviewed the exact reply text and each of the ${plural(items.length, 'item', 'items')} and attachments listed above.`),
             el('p', { id: `${reviewId}-d`, class: 'small' },
-              opened ? 'This confirmation applies only to this prepared text; changing the selection or the case clears it.' : 'Open “Preview exact reply text” first to enable this confirmation.')))));
+              opened ? 'This confirmation applies only to this prepared text; changing the selection or the case clears it.' : 'Open “Preview exact reply text” first to enable this confirmation.'))),
+        el('div', { class: 'action' },
+          el('button', { type: 'button', class: 'btn ghost small-btn', id: `print-${claim.id}`,
+            disabled: state.busy || !state.reviewed[claim.id], 'aria-describedby': `print-${claim.id}-d`,
+            onclick: () => printDraft() }, 'Print reviewed draft'),
+          el('p', { id: `print-${claim.id}-d`, class: 'small' }, state.reviewed[claim.id]
+            ? 'Prints only the fictitious reply text with a SYNTHETIC — DO NOT SEND header.'
+            : 'Available after you confirm the review above.')),
+        state.reviewed[claim.id]
+          ? el('div', { class: 'print-only', 'aria-hidden': 'true' },
+            el('p', { class: 'print-head' }, 'SYNTHETIC DEMONSTRATION — FICTITIOUS — DO NOT SEND'),
+            el('p', null, `${claim.institution} · case version ${reply.version} · ${plural(items.length, 'item', 'items')} · reviewed in the demo`),
+            el('pre', null, reply.text || '(empty reply)'),
+            el('p', null, NO_SEND))
+          : null));
     }
     return box;
+  }
+
+  function printDraft() {
+    document.body.classList.add('printing-draft');
+    const done = () => { document.body.classList.remove('printing-draft'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    try { window.print(); } finally { setTimeout(done, 1000); }
+    announce('Print dialog opened for the reviewed synthetic draft.');
   }
 
   // F09: simulated record and receipt. Nothing is ever sent from this page.
@@ -926,6 +1286,415 @@
       el('ul', null, ev.map((e) => el('li', null, evidenceLink(e)))));
   }
 
+  // ---------- workspace panel ----------
+  function asList(v) {
+    if (v === null || v === undefined) return [];
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'object') return Object.entries(v).map(([k, x]) => (x && typeof x === 'object' && !Array.isArray(x) ? { id: k, ...x } : { id: k, value: x }));
+    return [v];
+  }
+
+  function describe(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    if (typeof v !== 'object') return String(v);
+    if (Array.isArray(v)) return v.map(describe).join(', ') || '—';
+    return Object.entries(v).filter(([, x]) => x !== null && x !== undefined && x !== '')
+      .map(([k, x]) => `${k}: ${typeof x === 'object' ? describe(x) : x}`).join(' · ') || '—';
+  }
+
+  function memberOf(rec) {
+    if (!rec || typeof rec !== 'object') return rec === null || rec === undefined ? null : String(rec);
+    const m = rec.member ?? rec.memberId ?? rec.id;
+    return m && typeof m === 'object' ? String(m.id ?? '') || null : m === null || m === undefined ? null : String(m);
+  }
+
+  function isInactive(rec) {
+    return !!(rec && typeof rec === 'object' && (rec.revoked || rec.withdrawn || rec.retired || /revoked|withdrawn/i.test(String(rec.status || ''))));
+  }
+
+  function roleLabel(r) { return WS_ROLES[r] || (r ? String(r) : 'role not stated'); }
+
+  function idOf(v) { return v && typeof v === 'object' ? (v.id ?? v.claim ?? null) : v; }
+
+  function claimLabel(id) {
+    const v = idOf(id);
+    if (v === null || v === undefined || v === '') return null;
+    const s = String(v);
+    if (s === LEAD_UNKNOWN) return LEAD_UNKNOWN_LABEL;
+    const c = state.data && state.data.claims.find((x) => String(x.id) === s);
+    return c ? `${c.institution} (${s})` : s;
+  }
+
+  function scopeText(claim) {
+    const l = claimLabel(claim);
+    return l ? `claim ${l} only` : 'all claims (no claim restriction)';
+  }
+
+  // "Back to start options" is a local view toggle: the session cookie stays, so the server still
+  // treats this browser as the same member.
+  function leftNote(role) {
+    if (!role) return '';
+    if (role === 'owner') {
+      return 'The workspace is only hidden in this tab. This browser keeps its session cookie and is still the workspace owner: reload the page to return to it. Starting a demo or workspace here replaces that session.';
+    }
+    return `The workspace is only hidden in this tab. This browser keeps its session cookie and is still joined as ${roleLabel(role)}: reload the page to return to it. Joining again in this browser — with this or any other invite code — works only after this site’s cookie is cleared (or from a separate browser profile).`;
+  }
+
+  // Formats a workspace record: known fields are labelled, any remaining fields are listed compactly so
+  // nothing the service returns is hidden. fields: [{keys, label, fmt, always}]
+  const HIDDEN_KEYS = new Set(['key']);
+  function recordLine(rec, fields) {
+    if (!rec || typeof rec !== 'object') return el('span', null, describe(rec));
+    const used = new Set(fields.flatMap((f) => f.keys));
+    const parts = [];
+    for (const f of fields) {
+      const k = f.keys.find((key) => rec[key] !== undefined && rec[key] !== null && rec[key] !== '');
+      if (k === undefined && !f.always) continue;
+      const v = k === undefined ? undefined : rec[k];
+      const shown = f.fmt ? f.fmt(v, rec) : (typeof v === 'object' ? describe(v) : String(v));
+      if (shown === null || shown === undefined || shown === '') continue;
+      parts.push(el('span', null, f.label ? `${f.label}: ` : '', shown));
+    }
+    const rest = Object.entries(rec).filter(([k, v]) => !used.has(k) && !HIDDEN_KEYS.has(k) && v !== null && v !== undefined && v !== '' && v !== false);
+    if (rest.length) parts.push(el('span', { class: 'small' }, describe(Object.fromEntries(rest))));
+    return el('span', { class: 'rec' }, joinNodes(parts, ' · '));
+  }
+
+  const F_MEMBER = { keys: ['member', 'memberId', 'by', 'actor'], label: 'Member', fmt: (v) => mono(idOf(v) ?? describe(v)) };
+  const F_AT = { keys: ['at', 'time', 'createdAt', 'recordedAt'], label: 'At' };
+  const F_SUB = { keys: ['submission', 'reference'], label: 'Submission Ref', fmt: (v) => mono(idOf(v)) };
+
+  function fmtInvite(inv) {
+    return recordLine(inv, [
+      { keys: ['role'], fmt: (v) => roleLabel(v) },
+      { keys: ['member', 'memberId'], label: 'Member', fmt: (v) => mono(idOf(v) ?? describe(v)) },
+      { keys: ['claim'], label: 'Scope', always: true, fmt: (v) => scopeText(v) },
+      { keys: ['status', 'revoked'], label: 'Status', always: true, fmt: (v, r) => (isInactive(r) ? 'revoked' : typeof v === 'string' ? v : 'active') },
+      { keys: ['code'], label: 'Code', fmt: (v) => mono(v) },
+      F_AT
+    ]);
+  }
+
+  function fmtLead(x) {
+    if (!x || typeof x !== 'object') return el('span', null, 'Route: ', claimLabel(x) || '—');
+    return recordLine(x, [
+      { keys: ['route', 'claim'], label: 'Route', fmt: (v) => claimLabel(v) },
+      F_MEMBER, F_AT
+    ]);
+  }
+
+  function fmtDisclosure(x) {
+    return recordLine(x, [
+      { keys: ['claim'], label: 'Claim', fmt: (v) => claimLabel(v) },
+      F_SUB,
+      { keys: ['status', 'withdrawn'], label: 'Status', always: true, fmt: (v, r) => (isInactive(r) ? 'withdrawn — partners no longer see it' : typeof v === 'string' ? v : 'disclosed to partners') },
+      F_AT
+    ]);
+  }
+
+  const OUTCOMES = { 'follow-up': 'Needs follow-up', reviewed: 'Reviewed' };
+  function fmtDecision(x) {
+    return recordLine(x, [
+      { keys: ['outcome', 'decision'], label: 'Outcome', fmt: (v) => OUTCOMES[v] || String(v) },
+      { keys: ['claim'], label: 'Claim', fmt: (v) => claimLabel(v) },
+      F_SUB, F_MEMBER, F_AT
+    ]);
+  }
+
+  function fmtNotice(x) {
+    if (!x || typeof x !== 'object') return el('span', null, describe(x));
+    return recordLine(x, [
+      { keys: ['text', 'message', 'notice'] },
+      { keys: ['kind', 'type'], label: 'Type' },
+      { keys: ['claim'], label: 'Claim', fmt: (v) => claimLabel(v) },
+      F_SUB, F_AT
+    ]);
+  }
+
+  function fmtRetired(x) {
+    if (!x || typeof x !== 'object') return el('span', null, 'Claim: ', claimLabel(x) || '—');
+    return recordLine(x, [
+      { keys: ['claim', 'id'], label: 'Claim', fmt: (v) => claimLabel(v) },
+      { keys: ['value'], fmt: (v) => (v === true ? null : describe(v)) },
+      F_MEMBER, F_AT
+    ]);
+  }
+
+  function fmtCheckpoint(cp) {
+    if (!cp) return 'None saved';
+    if (typeof cp !== 'object') return 'Saved';
+    return recordLine(cp, [
+      { keys: ['version', 'workspaceVersion'], label: 'Saved at workspace version' },
+      F_AT,
+      { keys: ['leads'], label: 'Saved leads', fmt: (v) => (Array.isArray(v) || typeof v === 'object' ? String(asList(v).length) : String(v)) }
+    ]);
+  }
+
+  function claimOptions() {
+    const ids = [];
+    const add = (x) => { if (x !== null && x !== undefined && x !== '' && String(x) !== LEAD_UNKNOWN && !ids.includes(String(x))) ids.push(String(x)); };
+    if (state.data) state.data.claims.forEach((c) => add(c.id));
+    const ws = state.ws || {};
+    add(ws.claim && typeof ws.claim === 'object' ? ws.claim.id : ws.claim);
+    asList(ws.leads).forEach((l) => add(l && (l.route ?? l.claim)));
+    asList(ws.disclosures).forEach((x) => add(x && x.claim));
+    FALLBACK_CLAIMS.forEach(add);
+    return ids.map((id) => {
+      const c = state.data && state.data.claims.find((x) => x.id === id);
+      return [id, c ? `${c.institution} (${id})` : id];
+    });
+  }
+
+  function submissionOptions(claimId) {
+    const c = state.data && state.data.claims.find((x) => x.id === claimId);
+    if (!c) return [];
+    return (c.events || []).filter((e) => !isAck(e) && e.reference).map((e) => [String(e.reference), `${e.reference}${e.at ? ` · ${e.at}` : ''}`]);
+  }
+
+  function selectField(id, label, options, key, hint) {
+    if (options.length && !options.some(([v]) => v === state.wsForm[key])) state.wsForm[key] = options[0][0];
+    return el('div', { class: 'field' },
+      el('label', { for: id }, label),
+      el('select', { id, disabled: state.busy || !options.length, 'aria-describedby': hint ? `${id}-h` : null,
+        onchange: (e) => { state.wsForm[key] = e.target.value; render(); } },
+      options.map(([v, l]) => el('option', { value: v, selected: v === state.wsForm[key] }, l))),
+      hint ? el('p', { id: `${id}-h`, class: 'small' }, hint) : null);
+  }
+
+  function wsForm(id, title, fields, submitLabel, onSubmit, opts) {
+    const o = opts || {};
+    return el('form', { class: 'ws-form', id, 'aria-labelledby': `${id}-t`, novalidate: true,
+      onsubmit: (e) => { e.preventDefault(); if (!state.busy && !o.disabled) onSubmit(); } },
+    el('h4', { id: `${id}-t` }, title),
+    o.help ? el('p', { class: 'small' }, o.help) : null,
+    fields,
+    el('button', { type: 'submit', class: `btn ${o.danger ? 'ghost danger' : 'secondary'} small-btn`, id: `${id}-btn`, disabled: state.busy || !!o.disabled }, submitLabel));
+  }
+
+  function wsList(title, id, items, renderItem, empty) {
+    return el('section', { class: 'ws-list', 'aria-labelledby': id },
+      el('h4', { id }, title, el('span', { class: 'small' }, ` (${items.length})`)),
+      items.length ? el('ul', null, items.map((x, i) => el('li', null, renderItem(x, i)))) : el('p', { class: 'small' }, empty || 'None.'));
+  }
+
+  function confidenceText(c) {
+    if (c === null || c === undefined || c === '') return 'not reported';
+    const n = Number(c);
+    if (!Number.isFinite(n)) return String(c);
+    return n <= 1 ? `${Math.round(n * 1000) / 10}%` : `${Math.round(n * 10) / 10}%`;
+  }
+
+  // Word region exactly as reported by the synthetic provider; the coordinate convention is not assumed.
+  function boxText(b) {
+    if (b === null || b === undefined || b === '') return 'not reported';
+    if (Array.isArray(b)) return `[${b.map((v) => (v && typeof v === 'object' ? describe(v) : String(v))).join(', ')}]`;
+    if (typeof b === 'object') return Object.entries(b).map(([k, v]) => `${k} ${typeof v === 'object' ? describe(v) : v}`).join(', ') || 'not reported';
+    return String(b);
+  }
+
+  function fixtureLabel(f) {
+    const hit = FIXTURES.find(([v]) => v === String(f));
+    return hit ? hit[1] : String(f);
+  }
+
+  // OCR observations, keyed by approved fixture name: {revision, state: "manual"|"needs-review", words:[{text, box, confidence}], page}.
+  // Provider confidence is not verification; the review state is shown prominently.
+  function renderObservation(o, i) {
+    if (!o || typeof o !== 'object') return el('span', null, describe(o));
+    const words = Array.isArray(o.words) ? o.words : [];
+    const st = String(o.state ?? o.status ?? o.review ?? '');
+    const manual = st === 'manual' || !!(o.manualReview || o.manual) || /manual/i.test(st);
+    const needsReview = !manual && st === 'needs-review';
+    const fixture = o.fixture ?? o.id;
+    const capId = `obs-${i}-cap`;
+    const title = o.revision !== undefined && o.revision !== null && o.revision !== ''
+      ? `Revision ${o.revision}`
+      : `Observation ${fixture ?? i + 1}`;
+    return el('div', { class: 'obs' },
+      el('p', null, el('strong', { class: 'obs-title' }, title),
+        fixture !== undefined && fixture !== null ? el('span', { class: 'small' }, ' · fixture ', mono(fixture), fixtureLabel(fixture) !== String(fixture) ? ` (${fixtureLabel(fixture)})` : '') : null,
+        o.page !== undefined && o.page !== null ? el('span', { class: 'small' }, ` · page ${o.page}`) : null,
+        o.confidence !== undefined ? el('span', { class: 'small' }, ` · overall confidence ${confidenceText(o.confidence)}`) : null,
+        o.provider ? el('span', { class: 'small' }, ` · provider ${o.provider}`) : null),
+      manual
+        ? el('p', { class: 'notice error' }, el('strong', null, `${OCR_STATES.manual}. `), o.reason || o.reviewReason || 'This extraction is not usable as-is; a person must read the approved synthetic original directly.')
+        : needsReview
+          ? el('p', { class: 'notice warn' }, el('strong', null, `${OCR_STATES['needs-review']}. `), 'A person must check each word and its region against the approved synthetic original before relying on it. Provider confidence is not a verification.')
+          : el('p', { class: 'small' }, 'State: ', st || 'not reported', '. Provider confidence is not a verification.'),
+      words.length
+        ? el('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-labelledby': capId },
+          el('table', { class: 'ocr' },
+            el('caption', { id: capId }, `OCR words for ${title} (${words.length})`),
+            el('thead', null, el('tr', null,
+              el('th', { scope: 'col' }, 'Word'),
+              el('th', { scope: 'col' }, 'Page'),
+              el('th', { scope: 'col' }, 'Region (box, as reported)'),
+              el('th', { scope: 'col' }, 'Confidence'),
+              el('th', { scope: 'col' }, 'Review'))),
+            el('tbody', null, words.map((w) => {
+              const word = typeof w === 'object' && w ? w : { text: w };
+              const flagged = !!(word.manualReview || /manual/i.test(String(word.review || '')));
+              const low = flagged || manual;
+              return el('tr', { class: low ? 'low' : null },
+                el('td', { class: 'mono' }, String(word.text ?? word.word ?? '')),
+                el('td', null, String(word.page ?? o.page ?? '—')),
+                el('td', { class: 'mono' }, boxText(word.box ?? word.region ?? word.bbox)),
+                el('td', null, confidenceText(word.confidence)),
+                el('td', null, low ? 'Manual review' : needsReview ? 'Check against original' : String(word.review || '—')));
+            }))))
+        : el('p', { class: 'small' }, manual ? 'No usable words reported.' : 'No words reported.'),
+      el('p', { class: 'small' }, 'Approved synthetic inputs only — this workspace has no upload.'));
+  }
+
+  function renderWorkspace(ws) {
+    const role = wsRole();
+    const busy = state.busy;
+    const out = [];
+    const scope = claimLabel(ws.claim);
+    out.push(el('dl', { class: 'facts ws-facts' },
+      el('div', null, el('dt', null, 'Your role'), el('dd', null, roleLabel(role))),
+      el('div', null, el('dt', null, 'Workspace version'), el('dd', { class: 'mono' }, String(ws.version ?? '—'))),
+      el('div', null, el('dt', null, 'Case ID'), el('dd', { class: 'mono' }, String(ws.caseId ?? '—'))),
+      el('div', null, el('dt', null, 'Claim scope'), el('dd', null, scope ? `${scope} only` : 'All claims')),
+      el('div', null, el('dt', null, 'Checkpoint'), el('dd', null, fmtCheckpoint(ws.checkpoint)))));
+    out.push(el('p', { class: 'small' }, 'Every participant and record here is fictitious. Nothing is sent to any institution.'));
+    if (state.wsNotice) out.push(el('p', { class: `notice ${state.wsNotice.type}` }, state.wsNotice.text));
+    if (state.wsPending) {
+      out.push(el('div', { class: 'action' },
+        el('button', { type: 'button', class: 'btn primary small-btn', id: 'ws-retry-btn', disabled: busy, onclick: () => wsAct(state.wsPending.action, null) },
+          `Retry ${state.wsPending.action}`),
+        el('button', { type: 'button', class: 'btn ghost small-btn', id: 'ws-discard-btn', disabled: busy,
+          onclick: () => {
+            state.wsPending = null;
+            announce('Unconfirmed workspace request discarded. Reloading the latest view.');
+            guarded(async () => {
+              try { await refreshAll(); } catch (e) { if (e.status === 401) handleSessionLoss(); showAlert(errorText(e)); }
+            });
+          } }, 'Discard and reload'),
+        el('p', { class: 'small' }, `An earlier “${state.wsPending.action}” did not confirm. Retrying resends the identical request and key.`)));
+    }
+    if (state.caseBlocked) out.push(el('p', { class: 'small' }, state.caseBlocked));
+
+    const disclosures = asList(ws.disclosures);
+    const controls = el('div', { class: 'ws-controls' });
+
+    if (role === 'owner') {
+      const claims = claimOptions();
+      // Partner invites must name one claim; helper and admin invites may optionally be scoped to one claim.
+      const partnerInvite = state.wsForm.inviteRole === 'partner';
+      const inviteRoleLabel = roleLabel(state.wsForm.inviteRole).replace(/\s*\(.*\)$/, '').toLowerCase();
+      const invite = wsForm('ws-invite', 'Invite a participant', [
+        selectField('ws-invite-role', 'Role', [
+          ['helper', 'Helper — read-only case (claim scope optional)'],
+          ['partner', 'Partner — disclosed submissions for one claim (claim required)'],
+          ['admin', 'Admin — retire claims (claim scope optional)']
+        ], 'inviteRole'),
+        selectField('ws-invite-claim', partnerInvite ? 'Claim (required for partners)' : 'Claim scope (optional)',
+          partnerInvite ? claims : [['', 'All claims (no claim restriction)'], ...claims], 'inviteClaim',
+          partnerInvite
+            ? 'A partner invite must name one claim. The partner sees only the submissions you disclose for that claim.'
+            : `Leave as “All claims”, or limit this ${inviteRoleLabel} invite to one claim.`)
+      ], 'Create invite code', () => {
+        if (partnerInvite && !state.wsForm.inviteClaim) { setWsNotice('error', 'Choose a claim: partner invites require one.'); render(); return; }
+        wsAct('invite', { role: state.wsForm.inviteRole, ...(state.wsForm.inviteClaim ? { claim: state.wsForm.inviteClaim } : {}) }, 'ws-invite-code');
+      }, { disabled: partnerInvite && !claims.length });
+      controls.append(invite);
+      if (state.lastInvite && state.lastInvite.code) {
+        const code = String(state.lastInvite.code);
+        controls.append(el('div', { class: 'invite-out', role: 'group', 'aria-labelledby': 'ws-invite-code-l' },
+          el('p', { id: 'ws-invite-code-l', class: 'h4' }, `Latest invite (${state.lastInvite.role ? roleLabel(state.lastInvite.role) : 'role unknown'} · ${scopeText(state.lastInvite.claim)})`),
+          el('output', { id: 'ws-invite-code', class: 'mono code', tabindex: '-1', 'aria-label': `Invite code ${code}` }, code),
+          el('p', { class: 'small' }, 'Member: ', mono(describe(state.lastInvite.member))),
+          el('button', { type: 'button', class: 'btn ghost small-btn', id: 'ws-copy-btn', onclick: async () => {
+            try { await navigator.clipboard.writeText(code); announce('Invite code copied.'); } catch { announce('Copy failed — select the code and copy it manually.'); }
+          } }, 'Copy code')));
+      }
+      controls.append(
+        wsForm('ws-lead', 'Set lead route', [selectField('ws-lead-route', 'Route', [...claims, [LEAD_UNKNOWN, LEAD_UNKNOWN_LABEL]], 'leadRoute',
+          `Choose “${LEAD_UNKNOWN_LABEL}” when no supported route fits; the lead is then left for a person to review.`)], 'Record lead',
+          () => wsAct('lead', { route: state.wsForm.leadRoute })),
+        wsForm('ws-extract', 'Run synthetic OCR extraction', [selectField('ws-extract-fixture', 'Approved fixture', FIXTURES, 'extractFixture', 'Only the approved synthetic fixtures can be extracted. There is no upload.')],
+          'Extract', () => wsAct('extract', { fixture: state.wsForm.extractFixture })),
+        wsForm('ws-correct', 'Correct the death record subject', [selectField('ws-correct-subject', 'Subject', SUBJECTS, 'correctSubject')],
+          'Record correction', () => wsAct('correct', { fixture: 'death-v1', subject: state.wsForm.correctSubject }), { help: 'Applies to the approved fixture death-v1 only.' }),
+        wsForm('ws-amend', 'Amend SBI authority item', [], 'Record amendment',
+          () => wsAct('amend', { claim: 'sbi', item: 'authority' }), { help: 'Amends the “authority” requirement on the SBI claim. Any prepared draft for an older case version is cleared.' }));
+
+      const subs = submissionOptions(state.wsForm.discloseClaim || (claims[0] && claims[0][0]));
+      controls.append(wsForm('ws-disclose', 'Disclose a submission to partners', [
+        selectField('ws-disclose-claim', 'Claim', claims, 'discloseClaim'),
+        subs.length
+          ? selectField('ws-disclose-sub', 'Submission', subs, 'discloseSubmission')
+          : el('p', { class: 'small' }, 'No recorded submission for this claim yet.')
+      ], 'Disclose', () => wsAct('disclose', { claim: state.wsForm.discloseClaim, submission: state.wsForm.discloseSubmission }), { disabled: !subs.length }));
+
+      controls.append(el('div', { class: 'ws-form', role: 'group', 'aria-labelledby': 'ws-life-t' },
+        el('h4', { id: 'ws-life-t' }, 'Checkpoint, restore, export and delete'),
+        el('div', { class: 'item-tools' },
+          el('button', { type: 'button', class: 'btn secondary small-btn', id: 'ws-checkpoint-btn', disabled: busy, onclick: () => wsAct('checkpoint', {}) }, 'Save checkpoint'),
+          el('button', { type: 'button', class: 'btn ghost small-btn', id: 'ws-restore-btn', disabled: busy || !ws.checkpoint,
+            onclick: () => { if (window.confirm('Restore the saved checkpoint? Lead routes return to their saved state. Filing history (simulated submissions and receipts), member access and disclosures are kept as they are now. Any prepared draft for an older case version is cleared.')) wsAct('restore', {}); } }, 'Restore checkpoint'),
+          el('a', { class: 'btn ghost small-btn', id: 'ws-export-link', href: '/api/workspace/export', download: 'SYNTHETIC-haqdaar-workspace-export.json' }, 'Export (synthetic JSON)'),
+          el('button', { type: 'button', class: 'btn ghost small-btn danger', id: 'ws-delete-btn', disabled: busy,
+            onclick: () => { if (window.confirm('Delete this synthetic workspace for every participant? This cannot be undone.')) wsAct('delete', {}); } }, 'Delete workspace')),
+        el('p', { class: 'small' }, 'A checkpoint saves the current lead routes. Restoring brings back those saved leads only; filing history (simulated submissions and receipts), member access and disclosures are preserved.'),
+        el('p', { class: 'small' }, 'The export contains only fictitious data. Do not send it to any institution.')));
+    } else if (role === 'partner') {
+      controls.append(el('p', { class: 'small' }, 'Review each disclosed simulated submission. You do not see the case, its originals or undisclosed submissions.'));
+    } else if (role === 'admin') {
+      controls.append(wsForm('ws-retire', 'Retire a claim', [selectField('ws-retire-claim', 'Claim', claimOptions(), 'retireClaim')], 'Retire claim',
+        () => { if (window.confirm(`Retire claim ${state.wsForm.retireClaim}? The owner can no longer prepare replies for it.`)) wsAct('retire', { claim: state.wsForm.retireClaim }); },
+        { danger: true }));
+    } else if (role === 'helper') {
+      controls.append(el('p', { class: 'small' }, 'You can read the case below. Only the owner can change it.'));
+    }
+    out.push(controls);
+
+    // Lists
+    if (role === 'owner') {
+      out.push(wsList('Invites and members', 'ws-invites-t', asList(ws.invites), (inv, i) => {
+        const m = memberOf(inv);
+        const inactive = isInactive(inv);
+        return el('div', { class: 'ws-row' },
+          fmtInvite(inv),
+          m && !inactive ? el('button', { type: 'button', class: 'btn ghost small-btn', id: `ws-revoke-${i}`, disabled: busy,
+            onclick: () => { if (window.confirm(`Revoke member ${m}? Their invite code stops working.`)) wsAct('revoke', { member: m }); } },
+          'Revoke', el('span', { class: 'sr-only' }, ` member ${m}`)) : null);
+      }, 'No invites yet.'));
+    }
+    out.push(wsList('Leads', 'ws-leads-t', asList(ws.leads), fmtLead, 'No lead recorded.'));
+    out.push(wsList('Disclosures', 'ws-disc-t', disclosures, (x, i) => {
+      const inactive = isInactive(x);
+      const row = el('div', { class: 'ws-row' }, fmtDisclosure(x));
+      if (role === 'owner' && !inactive && x && x.claim && x.submission) {
+        row.append(el('button', { type: 'button', class: 'btn ghost small-btn', id: `ws-withdraw-${i}`, disabled: busy,
+          onclick: () => wsAct('withdraw', { claim: x.claim, submission: x.submission }) },
+        'Withdraw', el('span', { class: 'sr-only' }, ` disclosure of ${x.submission}`)));
+      }
+      if (role === 'partner' && !inactive && x && x.claim && x.submission) {
+        row.append(el('span', { class: 'item-tools', role: 'group', 'aria-label': `Review submission ${x.submission}` },
+          el('button', { type: 'button', class: 'btn secondary small-btn', id: `ws-rev-fu-${i}`, disabled: busy,
+            onclick: () => wsAct('review', { claim: x.claim, submission: x.submission, outcome: 'follow-up' }) }, 'Needs follow-up'),
+          el('button', { type: 'button', class: 'btn secondary small-btn', id: `ws-rev-ok-${i}`, disabled: busy,
+            onclick: () => wsAct('review', { claim: x.claim, submission: x.submission, outcome: 'reviewed' }) }, 'Mark reviewed')));
+      }
+      return row;
+    }, 'Nothing disclosed.'));
+    out.push(wsList('Decisions', 'ws-dec-t', asList(ws.decisions), fmtDecision, 'No partner decisions yet.'));
+    out.push(wsList('Notices', 'ws-not-t', asList(ws.notices), fmtNotice, 'No notices.'));
+    out.push(wsList('OCR observations', 'ws-obs-t', asList(ws.observations), renderObservation, 'No extraction yet.'));
+    out.push(wsList('Retired claims', 'ws-ret-t', asList(ws.retired), fmtRetired, 'No retired claims.'));
+
+    $('#ws-body').replaceChildren(...out);
+    $('#ws-leave-btn').disabled = busy;
+    const leaveHint = byId('ws-leave-hint');
+    if (leaveHint) {
+      leaveHint.textContent = role === 'owner'
+        ? '“Back to start options” only hides this workspace in this tab. The session cookie is kept, so this browser stays the owner and reloading the page reopens the workspace.'
+        : `“Back to start options” only hides this workspace in this tab. The session cookie is kept, so this browser stays joined as ${roleLabel(role)} and reloading reopens it. This browser can join again (with any invite code) only after this site’s cookie is cleared.`;
+    }
+  }
+
   function renderEvidence(d) {
     const ev = d.evidence || [];
     $('#evidence').replaceChildren(...(ev.length ? ev.map((e) =>
@@ -933,7 +1702,7 @@
         el('h3', { id: `evt-${e.id}` }, e.title),
         el('p', { class: 'small' }, 'Subject: ', subjectLabel(e.subject), ' · Evidence ID ', mono(e.id)),
         el('blockquote', null, e.text),
-        e.sourcePath === '/api/source/death-v1'
+        e.sourcePath === '/api/source/death-v1' && canAct()
           ? el('p', { class: 'small' }, el('a', { href: '/api/source/death-v1', target: '_blank', rel: 'noopener noreferrer' }, 'Open protected original (PNG)'))
           : null,
         el('p', { class: 'small' }, el('a', { href: '#claim-panel', onclick: () => setTimeout(() => focusEl('claim-panel'), 0) }, 'Back to claims')),
@@ -947,7 +1716,7 @@
     $('#sources').replaceChildren(...[...seen.values()].map((c) =>
       el('li', null, el('strong', null, c.institution), el('span', { class: 'small' }, ` — ${c.locator || c.role}`), el('br'),
         sourceLink(c.source, safeUrl(c.source) || c.source), el('br'),
-        el('span', { class: 'small' }, `Policy pack `, mono(c.policy || 'unknown'), `. ${SOURCE_CAVEAT}`))));
+        el('span', { class: 'small' }, `Policy pack `, mono(c.policy || 'unknown'), `. ${sourceCaveat(c)}`))));
   }
 
   // ---------- boot ----------
@@ -956,11 +1725,41 @@
   document.addEventListener('DOMContentLoaded', async () => {
     $('#start-btn').addEventListener('click', start);
     $('#restart-btn').addEventListener('click', () => {
-      if (window.confirm('Restart the synthetic demo? All demo records in this session will be reset, including any unconfirmed attempts.')) start();
+      const msg = state.ws
+        ? 'Restart as a plain synthetic demo? This browser leaves the shared workspace and its demo records here are reset, including any unconfirmed attempts.'
+        : 'Restart the synthetic demo? All demo records in this session will be reset, including any unconfirmed attempts.';
+      if (window.confirm(msg)) start();
     });
-    // Resume an existing session if one is present; 401 simply shows the intro.
+    $('#ws-start-btn').addEventListener('click', () => {
+      if (!state.data && !state.ws || window.confirm('Start a new synthetic workspace? This replaces the current demo session in this browser.')) startWorkspace();
+    });
+    $('#join-form').addEventListener('submit', (e) => { e.preventDefault(); joinWorkspace($('#join-code').value); });
+    $('#ws-leave-btn').addEventListener('click', () => {
+      if ((Object.keys(state.pending).length || state.wsPending) &&
+        !window.confirm('An unconfirmed action is waiting for retry. Leaving discards its retry in this tab. Continue?')) return;
+      // Local view toggle only: no request is sent and the session cookie is kept.
+      const leftRole = wsRole();
+      handleSessionLoss();
+      state.wsNotice = null;
+      state.leftRole = leftRole;
+      render();
+      announce(`Back to the start options. ${leftNote(leftRole)}`);
+      focusEl('ws-start-btn');
+    });
+    // Resume an existing workspace (if any), then the case. 401 simply shows the intro.
     try {
-      await loadCase();
+      if (await loadWorkspace()) {
+        await refreshAll();
+        $('#intro').hidden = true;
+        render();
+        if (!roleCanReadCase() || !state.data) return;
+      }
+    } catch (err) {
+      if (err.status !== 401) showAlert(errorText(err));
+    }
+    if (state.ws && !state.data) return;
+    try {
+      if (!state.data) await loadCase();
       $('#intro').hidden = true;
       $('#workspace').hidden = false;
       const slots = Object.keys(state.pending);

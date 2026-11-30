@@ -1,0 +1,39 @@
+const rbi = 'https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140';
+const sbi = 'https://sbi.bank.in/web/personal-banking/information-services/deceased-settlement';
+const sbiForms = 'https://sbi.bank.in/documents/16012/22770835/18122025_Revised%2BDeceased%2BClaim%2BForms%2Bfor%2BDeposits%2Band%2BSafe%2BDeposit%2BLockers.pdf/719e7408-ed57-a359-2c33-ccb12ba6d362?t=1766040111244';
+const ca = 'https://www.sco.ca.gov/Files-UPD/02fClaimFilingHeirInstructions.pdf';
+const sbiSources = [
+  {id:'rbi-e',title:'RBI commercial-bank directions',url:rbi,locator:'Section E, paragraphs 282–286',
+    dateKind:'section applicability',date:'2026-04-01',
+    detail:'Ordinary deposit account with recorded nomination. The bank verifies nominee identity and death, checks known court restraints and informs the nominee in writing about trustee status. Government savings schemes follow separate rules.'},
+  {id:'rbi-annex-v',title:'RBI standardized form and evidence',url:rbi,locator:'Paragraph 286 and Annex V',
+    detail:'Signed nominee form, death certificate and an officially valid document for the nominee’s identity and address.'},
+  {id:'sbi-form',title:'SBI revised deceased claim forms',url:sbiForms,locator:'Annex I-A, page 1',
+    detail:'SBI labels its applicable form Annex I-A for nomination or a joint account with a survivorship clause.'},
+  {id:'sbi-procedure',title:'SBI deceased settlement guidance',url:sbi,locator:'Introduction and claims with nomination',
+    dateKind:'bank procedure revised from',date:'2025-12-16',
+    detail:'SBI describes its revised procedure and gives branch acknowledgment and official portal information.'}
+];
+const californiaSources = [
+  {id:'ca-signature',title:'California deceased-owner heir instructions',url:ca,locator:'Page 1, item 1 and signature footnote',
+    dateKind:'document revision',date:'2022-05-05',
+    detail:'The claimant or appropriate authorized signatory signs the Claim Affirmation Form. Other documentation depends on authority and property details.'},
+  {id:'ca-death',title:'California death certificate instructions',url:ca,locator:'Page 3, item 7',
+    detail:'California asks for all pages of the certified final death certificate. Foreign-language certificates have additional translation requirements.'},
+  {id:'ca-authority',title:'California proof of authority',url:ca,locator:'Pages 4–6, authority sections beginning at item 13',
+    detail:'Use the official instructions for evidence that applies to the claimant’s authority. Verify estate type, ownership and relationship manually.'}
+];
+
+export const policies = {
+  'sbi-nominee-2026-11-29.v1':{id:'sbi-nominee-2026-11-29.v1',source:sbi,review:'historical synthetic baseline',effectiveDate:null,ruleSources:[]},
+  'sbi-nominee-2026-11-30.v2':{
+    id:'sbi-nominee-2026-11-30.v2',source:sbi,effectiveDate:'2026-04-01',ruleSources:sbiSources,
+    scope:'Registered nominee for an ordinary SBI deposit. Court restraints, unclear nomination, disputes and government savings schemes require manual review.',
+    references:{death:['rbi-annex-v'],form:['rbi-annex-v','sbi-form'],authority:['rbi-e'],identity:['rbi-annex-v']}
+  },
+  'ca-heir-2026-11-30.v2':{
+    id:'ca-heir-2026-11-30.v2',source:'https://sco.ca.gov/upd_claim_filinginstr_heirs.html',effectiveDate:null,ruleSources:californiaSources,
+    scope:'Heir claiming California unclaimed property of a deceased owner. Confirm signatory authority, estate process and required documents with the Controller.',
+    references:{death:['ca-death'],affirmation:['ca-signature']}
+  }
+};

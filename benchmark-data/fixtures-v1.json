@@ -1,0 +1,381 @@
+{
+  "version": "reconciliation-fixtures-v1",
+  "states": [
+    "supplied",
+    "ready",
+    "missing",
+    "clarify"
+  ],
+  "cases": [
+    {
+      "id": "R01",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "id": "R03",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [],
+      "recipientEvents": []
+    },
+    {
+      "id": "R04",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "other",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "address",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "pending"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "id": "R07",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "disputed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": null
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "id": "R09",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": null,
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "id": "R10",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner",
+        "disputed": true
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R11",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev2",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R12",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "receipt",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R13",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        },
+        {
+          "id": "alternative",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "id": "R14",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        },
+        {
+          "id": "alternative",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R15",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "other"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R16",
+      "request": {
+        "id": "1",
+        "wording": "Supply the owner death record.",
+        "type": "death",
+        "subject": "owner"
+      },
+      "documents": [
+        {
+          "id": "rev1",
+          "type": "death",
+          "subject": "owner",
+          "review": "reviewed"
+        },
+        {
+          "id": "alternative",
+          "type": "death",
+          "subject": "owner",
+          "review": "disputed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "rev1"
+          ]
+        }
+      ]
+    }
+  ]
+}

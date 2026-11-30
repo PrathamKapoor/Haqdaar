@@ -46,3 +46,23 @@ GET /api/source/death-v1 checks the current session before serving the image. Or
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
 |Review repairs|Filter absent DOM nodes, link source image and make domain retries strict|public/app.js, domain.mjs, contract.test.mjs|e08da4af07d36b1542bb792c06fd29e2500d1fb2|D-006|
+
+## 5. Optional synthetic workspace
+    http.createServer callback       server.mjs       match loopback, origin, path and body size
+    ├─ accessWorkspace()             workspace.mjs    resolve case and scoped session
+    ├─ joinWorkspace()               workspace.mjs    consume an unexpired invite once
+    ├─ scopedCase()                  workspace.mjs    remove evidence and private events from helper views
+    ├─ workspaceAction()             workspace.mjs    verify role, case version and replay key
+    │  └─ extractFixture()           ocr.mjs          run bounded English OCR on allowlisted assets
+    ├─ act()                         domain.mjs       store or export exact reply and versioned policy
+    └─ save()                        server.mjs       persist optional encrypted workspace state
+       └─ write()                    state-store.mjs  authenticate and replace the isolated local state file
+
+On a rejected action the route returns a structured error. A storage write fault closes API access until restart. Low-quality or unavailable OCR remains manual review. Restoring workspace annotations preserves recipient history, memberships and disclosure withdrawal.
+
+## Changes in this session (non-AWS)
+|Area|Change|Files|Commit|Decision|
+|---|---|---|---|---|
+|Workspace|Add synthetic roles, evidence review, sandbox decisions and isolated storage|workspace.mjs, state-store.mjs, server.mjs, domain.mjs, ocr.mjs, workspace.test.mjs|uncommitted|D-007|
+|Sources|Pin narrow passages and policy versions to case history|policies.mjs, policies.test.mjs, domain.mjs|uncommitted|D-008|
+|Judge journey|Repair tab layout, add role controls, benchmark export and local recording checks|public/, checks/, benchmark.mjs, benchmark-data/, judge.md, delivery.md|uncommitted|D-009|

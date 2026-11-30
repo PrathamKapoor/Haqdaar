@@ -14,3 +14,19 @@ Validate locally with cfn-lint infra/probe.yaml. For a future authorized deploym
 
 ## Operations
 For a failed download, prepare again at current case version. For an uncertain simulated submission retry its original pending operation. If the case changed, inspect the latest recipient timeline before preparing another reply. When OCR is unavailable inspect the original synthetic image manually. Never load a real document into the demo. Restarting the process clears all cases. No production backup or restore is implemented. If unexpected information appears in a local case, close the process, restrict access to exported files and investigate without copying content into logs.
+
+## Optional encrypted synthetic state
+Create a local folder outside the public tree. Set HAQDAAR_STATE_FILE to an absolute filename ending in .hqd in that folder and set HAQDAAR_STATE_KEY to a private 32-byte random key encoded as 64 hex characters. Keep the key in the launching process or a local secret store. Start a single server with node server.mjs. Guest sessions stay in memory. Synthetic workspace records and session bindings are encrypted and authenticated in the file. The process fails closed if writes fail. Do not share one state file among processes.
+
+For a test restore, create an isolated private folder, stop its local server, copy the encrypted state to a second isolated test path, and keep the matching key separate. Start a separate test server against that copy on an unused port. Verify the case ID, expected scoped data and recorded events. Destroy the isolated copy and stop the test process when done. A copied file contains a point-in-time set of synthetic sessions. Never replace an active store with an older copy after revocation or deletion. Encrypted historical copies and downloaded exports are operator-controlled and must be deleted separately.
+
+The owner can checkpoint and restore the case's workspace annotations through POST /api/workspace. Restore verifies the checkpoint digest and preserves membership, recipient histories, decisions, and withdrawn disclosures. The active workspace and its case-specific evidence derivatives are deleted together. The two immutable training fixtures are application assets. Active cases and sessions expire after one hour and are pruned by the server on request. There is no real-data retention or cloud restore certification.
+
+## Additional local commands
+- node --test contract.test.mjs policies.test.mjs workspace.test.mjs
+- node benchmark.mjs
+- python checks/browser.py
+- python checks/accessibility.py
+- python checks/record_demo.py OUTPUT_DIRECTORY FFMPEG_EXECUTABLE
+
+The recording check uses Python Playwright 1.62.0, Chromium and the FFmpeg bundled by the Playwright browser installation. It verifies the recorded duration and decodes a late frame. Use a clean output directory. Full screen-reader speech validation needs a manual Windows desktop walkthrough.

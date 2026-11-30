@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {reconcile} from './domain.mjs';
 import assert from 'node:assert/strict';
 
@@ -23,6 +24,14 @@ const rows=[
  ['different attachment',{},[doc],[{...event,revisions:['other']}],'ready'],
  ['review conflict',{},[doc,{...doc,id:'alternative',review:'disputed'}],[event],'clarify']
 ];
+const version='reconciliation-fixtures-v1';
+const cases=rows.map(([name,overrides,documents,recipientEvents],index)=>({
+ id:'R'+String(index+1).padStart(2,'0'),request:{...base,...overrides},documents,recipientEvents
+}));
+if(process.argv[2]==='--blind'){
+ console.log(JSON.stringify({version,states:['supplied','ready','missing','clarify'],cases},null,2));
+ process.exit(0);
+}
 let exact=0,checklist=0;
 for(const [name,overrides,docs,events,label] of rows){
  const req={...base,...overrides};
@@ -33,3 +42,23 @@ for(const [name,overrides,docs,events,label] of rows){
 }
 console.log('Correct next-action label: reconciliation '+exact+'/'+rows.length+', type-only checklist '+checklist+'/'+rows.length);
 assert.equal(exact,rows.length);
+if(process.argv[2]==='--adjudicated'){
+ const {version:reviewVersion,labels}=JSON.parse(readFileSync(process.argv[3],'utf8'));
+ assert.equal(reviewVersion,version);
+ const validLabels=['supplied','ready','missing','clarify','ambiguous'];
+ const ids=new Set(cases.map(entry=>entry.id));
+ assert.ok(Object.entries(labels).every(([id,label])=>ids.has(id)&&validLabels.includes(label)));
+ let reviewed=0,agreement=0,unresolved=0;
+ for(const [index,entry] of cases.entries()){
+   const label=labels[entry.id];
+   if(!label){unresolved++;continue;}
+   reviewed++;
+   if(label==='ambiguous'){unresolved++;continue;}
+   if(label===rows[index][4]) agreement++;
+   else{
+     unresolved++;
+     console.log(entry.id+' disagreement: authored '+rows[index][4]+', independent '+label);
+   }
+ }
+ console.log('Authored '+cases.length+', independently labeled '+reviewed+', agreed '+agreement+', unresolved '+unresolved);
+}
