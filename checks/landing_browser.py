@@ -29,9 +29,13 @@ with subprocess.Popen(
         page.goto(url + "/")
         expect(page.get_by_role("heading", level=1)).to_have_text("Know what to send next.")
         order = page.evaluate("[...document.querySelectorAll('main > section')].map(s => s.id)")
-        assert order == ["problem", "moment", "how-it-works", "proof", "start"], order
-        expect(page.locator(".chart")).to_contain_text("Synthetic benchmark · authored labels")
-        expect(page.locator(".chart")).to_contain_text("Haqdaar 12 of 12")
+        assert order == ["why", "problem", "moment", "how-it-works", "proof", "start"], order
+        expect(page.locator("#why .stat-row")).to_contain_text("₹1.84 lakh cr")
+        assert page.locator("#why .sources li").count() == 5
+        for link in page.locator("#why sup a").all():
+            assert page.locator(link.get_attribute("href")).count() == 1
+        expect(page.locator("#proof .chart")).to_contain_text("Synthetic benchmark · authored labels")
+        expect(page.locator("#proof .chart")).to_contain_text("Haqdaar 12 of 12")
         assert no_overflow(page)
 
         page.locator("#previews").scroll_into_view_if_needed()

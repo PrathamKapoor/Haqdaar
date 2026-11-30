@@ -37,6 +37,7 @@
       <div class="collapse-inner">
         <ul class="menu-list">
           <li><a href="workspace?sample=1" class="menu-link is-dark">Open sample case</a></li>
+          <li><a href="#why" class="menu-link">Why we built it</a></li>
           <li><a href="#how-it-works" class="menu-link">How it works</a></li>
           <li><a href="#moment" class="menu-link">Previews</a></li>
           <li><a href="#proof" class="menu-link">Proof</a></li>
@@ -93,11 +94,113 @@
       <div class="hero-fade"></div>
     </div>
 
+    <!-- 0. Why we built Haqdaar: public figures, each with its date and source -->
+    <section class="band" id="why" aria-labelledby="why-title">
+      <div class="wrap reveal">
+        <div class="band-head">
+          <p class="kicker">01 · Why we built Haqdaar</p>
+          <h2 id="why-title" class="h2">₹1.84 lakh crore in financial assets is lying unclaimed in India.</h2>
+          <p class="body">That is the total the Finance Minister cited in October 2025 for bank deposits, insurance, mutual funds, dividends and shares held by banks and regulators.<sup><a href="#src-1" aria-label="Source 1">1</a></sup> Regulators’ own remedies, such as claim rules for deceased customers, multiple nominations and tracing legal heirs, show how often this starts with a death in the family.<sup><a href="#src-2" aria-label="Source 2">2</a></sup></p>
+        </div>
+
+        <dl class="stat-row">
+          <div class="stat-cell">
+            <dt>Unclaimed financial assets, reported total</dt>
+            <dd class="stat-big">₹1.84 lakh cr</dd>
+            <dd class="stat-meta">October 2025 · all regulators<sup><a href="#src-1" aria-label="Source 1">1</a></sup></dd>
+          </div>
+          <div class="stat-cell">
+            <dt>Bank deposits public sector banks moved to RBI’s DEA Fund</dt>
+            <dd class="stat-big">₹60,518 cr</dd>
+            <dd class="stat-meta">As on 31 Jan 2026<sup><a href="#src-2" aria-label="Source 2">2</a></sup></dd>
+          </div>
+          <div class="stat-cell">
+            <dt>Insurance amounts still unpaid by insurers</dt>
+            <dd class="stat-big">₹8,974 cr</dd>
+            <dd class="stat-meta">As on 28 Feb 2026<sup><a href="#src-2" aria-label="Source 2">2</a></sup></dd>
+          </div>
+          <div class="stat-cell">
+            <dt>Claims settled in the 2025 national campaign</dt>
+            <dd class="stat-big">22.95 lakh</dd>
+            <dd class="stat-meta">Worth ₹5,777 cr, to 28 Feb 2026<sup><a href="#src-2" aria-label="Source 2">2</a></sup></dd>
+          </div>
+        </dl>
+
+        <div class="why-charts">
+          <figure class="chart" aria-labelledby="where-title">
+            <figcaption>
+              <p id="where-title" class="chart-title">Where unclaimed money sits</p>
+              <p class="chart-sum">Bank deposits are by far the largest pool · unit: ₹ crore</p>
+            </figcaption>
+            <table class="hbar-table">
+              <caption class="sr-only">Unclaimed amounts by category, in rupees crore, with the date each figure applies to</caption>
+              <thead class="sr-only"><tr><th scope="col">Category</th><th scope="col">Amount</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Bank deposits in RBI’s DEA Fund <span class="n">Public sector banks · 31 Jan 2026</span></th><td><span class="bar hq" style="--v:1"></span><span class="val">₹60,518 cr</span></td></tr>
+                <tr><th scope="row">Unpaid dividends <span class="n">“More than” · Oct 2025</span></th><td><span class="bar cl" style="--v:0.1487"></span><span class="val">₹9,000+ cr</span></td></tr>
+                <tr><th scope="row">Insurance proceeds <span class="n">All insurers · 28 Feb 2026</span></th><td><span class="bar cl" style="--v:0.1483"></span><span class="val">₹8,974 cr</span></td></tr>
+                <tr><th scope="row">Mutual fund balances <span class="n">28 Feb 2026</span></th><td><span class="bar cl" style="--v:0.062"></span><span class="val">₹3,749 cr</span></td></tr>
+              </tbody>
+            </table>
+            <p class="chart-source">Sources 2 and 3. Dates and scopes differ, so these are not a breakdown of the ₹1.84 lakh crore total. About 172 crore shares have also been transferred to the IEPF.<sup><a href="#src-3" aria-label="Source 3">3</a></sup></p>
+          </figure>
+
+          <figure class="chart" aria-labelledby="trend-title">
+            <figcaption>
+              <p id="trend-title" class="chart-title">Unclaimed bank deposits keep growing</p>
+              <p class="chart-sum">RBI’s DEA Fund roughly doubled in three years · unit: ₹ crore, end of March</p>
+            </figcaption>
+            <div class="vbars" aria-hidden="true">
+              <div class="vbar" style="--v:0.502"><span class="vbar-val">39,264</span><span class="vbar-fill"></span><span class="vbar-year">2021</span></div>
+              <div class="vbar vbar-gap"><span class="vbar-val">not shown</span><span class="vbar-fill"></span><span class="vbar-year">2022</span></div>
+              <div class="vbar" style="--v:0.796"><span class="vbar-val">62,225</span><span class="vbar-fill"></span><span class="vbar-year">2023</span></div>
+              <div class="vbar" style="--v:1"><span class="vbar-val">78,213</span><span class="vbar-fill"></span><span class="vbar-year">2024</span></div>
+            </div>
+            <table class="sr-only">
+              <caption>DEA Fund balance at the end of March, in rupees crore</caption>
+              <thead><tr><th scope="col">Year</th><th scope="col">Balance</th></tr></thead>
+              <tbody><tr><th scope="row">2021</th><td>39,264</td></tr><tr><th scope="row">2023</th><td>62,225</td></tr><tr><th scope="row">2024</th><td>78,213</td></tr></tbody>
+            </table>
+            <p class="chart-source">RBI annual reports, as reported in sources 4 and 5. 2022 is left out because we could not verify it. Deposits move here after 10 years without activity.</p>
+          </figure>
+        </div>
+
+        <figure class="chart chart-wide" aria-labelledby="back-title">
+          <figcaption>
+            <p id="back-title" class="chart-title">What the 2025 “Your Money, Your Right” campaign brought back</p>
+            <p class="chart-sum">₹5,777 crore returned across 22.95 lakh claims, about 3% of the ₹1.84 lakh crore reported</p>
+          </figcaption>
+          <div class="progress" role="img" aria-label="₹5,777 crore returned out of ₹1.84 lakh crore reported, about 3.1 percent">
+            <span class="progress-fill" style="--v:0.0314"></span>
+          </div>
+          <dl class="mini-stats">
+            <div><dt>Districts with camps</dt><dd>748</dd></div>
+            <div><dt>Average per settled claim</dt><dd>≈ ₹25,000</dd></div>
+            <div><dt>People registered on RBI’s UDGAM search portal</dt><dd>18.86 lakh</dd></div>
+          </dl>
+          <p class="chart-source">Source 2, figures to 28 Feb 2026 (UDGAM users to 1 Mar 2026). Average derived by dividing ₹5,777 crore by 22.95 lakh claims.</p>
+        </figure>
+
+        <div class="why-fit">
+          <h3>Where Haqdaar fits</h3>
+          <p>Getting money back still means dealing with each bank, insurer and fund separately, with its own forms, its own requests and its own record of what it received. Haqdaar does not find or claim this money for anyone. It keeps each institution’s requests, the evidence already sent and the next reply in one place, so a family can see what to send next.</p>
+        </div>
+
+        <ol class="sources" aria-label="Sources">
+          <li id="src-1">Business Standard, “Sitharaman launches campaign to return ₹1.84 trn unclaimed financial assets”, 4 Oct 2025. <a href="https://www.business-standard.com/finance/news/fm-sitharaman-unclaimed-financial-assets-rs-1-84-trillion-apki-poonji-campaign-125100400509_1.html" rel="noopener noreferrer" target="_blank">business-standard.com</a></li>
+          <li id="src-2">Press Information Bureau, Ministry of Finance, “RBI, IRDAI and SEBI Intensify Measures to Help Citizens Reclaim Unclaimed Deposits”, Rajya Sabha reply, 24 Mar 2026. <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244475" rel="noopener noreferrer" target="_blank">pib.gov.in</a></li>
+          <li id="src-3">Press Information Bureau, “Union Finance Minister launches nationwide financial awareness campaign ‘आपकी पूँजी, आपका अधिकार’”, 4 Oct 2025. <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2174806" rel="noopener noreferrer" target="_blank">pib.gov.in</a></li>
+          <li id="src-4">Business Standard, “Unclaimed deposits with banks rise 26% to Rs 78,213 crore: RBI report”, 30 May 2024 (end-March 2023 and 2024). <a href="https://www.business-standard.com/finance/news/unclaimed-deposits-with-banks-rise-26-to-rs-78-213-crore-rbi-report-124053000742_1.html" rel="noopener noreferrer" target="_blank">business-standard.com</a></li>
+          <li id="src-5">Moneylife, “DEA Fund: The Mystery of the ‘Missing’ Rs7,624 Crore” (RBI annual report figure for end-March 2021). <a href="https://www.moneylife.in/article/dea-fund-the-mystery-of-the-missing-rs7624-crore/65929.html" rel="noopener noreferrer" target="_blank">moneylife.in</a></li>
+        </ol>
+      </div>
+    </section>
+
     <!-- 1. The problem -->
     <section class="band" id="problem" aria-labelledby="problem-title">
       <div class="wrap reveal">
         <div class="band-head">
-          <p class="kicker">The problem</p>
+          <p class="kicker">02 · The problem</p>
           <h2 id="problem-title" class="h2">After a death, every institution asks again.</h2>
           <p class="body">A bank, an insurer and a registrar each send their own list. Many items overlap. The family has to remember exactly what was sent, which version was used, and who received it. Most of that lives in someone’s memory or an inbox.</p>
         </div>
@@ -144,7 +247,7 @@
     <section class="band band-alt" id="moment" aria-labelledby="moment-title">
       <div class="wrap">
         <div class="band-head reveal">
-          <p class="kicker">One document, two histories</p>
+          <p class="kicker">03 · One document, two histories</p>
           <h2 id="moment-title" class="h2">The death-register extract went to SBI. LIC is still asking for it.</h2>
           <p class="body">Haqdaar keeps the extract as one evidence revision, <span class="mono">death-india-v1</span>. SBI’s record shows it in submission <span class="mono">SYN-SBI-001</span>. LIC’s history is empty, so the same extract is available to include in a reply to LIC, without treating LIC as if it already has it.</p>
         </div>
@@ -211,7 +314,7 @@
     <section class="band" id="how-it-works" aria-labelledby="how-title" tabindex="-1">
       <div class="wrap reveal">
         <div class="band-head">
-          <p class="kicker">How Haqdaar helps</p>
+          <p class="kicker">04 · How Haqdaar helps</p>
           <h2 id="how-title" class="h2">From an institution’s request to a logged receipt.</h2>
           <p class="body">The workbench walks through the same four steps for whichever claim you choose. Progress follows the real state of that claim.</p>
         </div>
@@ -249,7 +352,7 @@
     <section class="band band-alt" id="proof" aria-labelledby="proof-title">
       <div class="wrap reveal">
         <div class="band-head">
-          <p class="kicker">Measured, with limits</p>
+          <p class="kicker">05 · Measured, with limits</p>
           <h2 id="proof-title" class="h2">Per-institution reconciliation against a document checklist.</h2>
           <p class="body">A checklist marks an item ready whenever a document of the right type exists. It cannot tell that SBI already received a revision, that LIC needs a certified copy, or that a request is ambiguous.</p>
         </div>
@@ -309,6 +412,7 @@
     <section class="band band-entry" id="start" aria-labelledby="start-title">
       <div class="wrap entry reveal">
         <div>
+          <p class="kicker">06 · Try it</p>
           <h2 id="start-title" class="h2">Open the Rao family’s sample case.</h2>
           <p class="body">Synthetic demo. Every person and document is fictitious, and nothing is sent to any bank, insurer or office.</p>
         </div>

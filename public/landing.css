@@ -408,3 +408,64 @@ html:not(.js) #mobile-menu { display: none; }
 }
 
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- 01 · Why we built Haqdaar ---------- */
+#why sup { font-size: 0.7em; line-height: 0; margin-left: 1px; }
+#why sup a { color: var(--teal); text-decoration: none; font-weight: 600; }
+.stat-row { margin: 0 0 32px; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--rule); }
+.stat-cell { padding: 18px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 2px; }
+.stat-cell dt { order: 2; font-size: var(--fs-support); color: var(--ink-2); line-height: 1.4; }
+.stat-big { order: 1; margin: 0; white-space: nowrap; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.stat-meta { order: 3; margin: 0; font-size: var(--fs-status); color: var(--muted); }
+.why-charts { display: grid; gap: 20px; margin-bottom: 20px; }
+.hbar-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+.hbar-table tbody th { text-align: left; font-size: 16px; font-weight: 600; padding: 12px 12px 12px 0; vertical-align: middle; width: 46%; }
+.hbar-table .n { display: block; font-size: var(--fs-status); color: var(--muted); font-weight: 400; }
+.hbar-table td { padding: 12px 0; vertical-align: middle; }
+.hbar-table tbody tr + tr > * { border-top: 1px solid var(--rule); }
+.vbars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; height: 220px; margin-top: 18px; }
+.vbar { display: grid; grid-template-rows: auto 1fr auto; height: 100%; text-align: center; }
+.vbar-val { font-size: var(--fs-status); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); align-self: end; padding-bottom: 4px; }
+.vbar-fill { align-self: end; height: calc(var(--v, 0) * 100%); min-height: 2px; background: var(--teal); border-radius: 3px 3px 0 0; }
+.vbar:last-child .vbar-fill { background: var(--ink); }
+.vbar-gap .vbar-fill { background: repeating-linear-gradient(135deg, #d9ddd6 0 4px, transparent 4px 8px); height: 30%; }
+.vbar-gap .vbar-val { color: var(--muted); font-weight: 500; }
+.vbar-year { padding-top: 6px; border-top: 1px solid var(--ink); font-size: var(--fs-status); color: var(--ink-2); font-family: var(--font-mono); }
+.chart-wide { margin-bottom: 24px; }
+.progress { height: 14px; margin: 16px 0 6px; border-radius: 3px; background: #e6e8e3; overflow: hidden; }
+.progress-fill { display: block; height: 100%; width: calc(var(--v) * 100%); min-width: 6px; background: var(--teal); }
+.mini-stats { margin: 14px 0 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.mini-stats div { border-left: 3px solid var(--teal); padding-left: 12px; }
+.mini-stats dt { font-size: var(--fs-status); color: var(--muted); }
+.mini-stats dd { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.why-fit { max-width: 760px; margin: 8px 0 28px; padding: 18px 20px; background: var(--canvas); border-left: 3px solid var(--saffron); border-radius: 0 8px 8px 0; }
+.why-fit h3 { font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+.why-fit p { font-size: var(--fs-body); line-height: var(--lh); color: var(--ink-2); }
+.sources { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; font-size: var(--fs-status); color: var(--muted); line-height: var(--lh); }
+.sources a { text-decoration: underline; text-underline-offset: 2px; color: var(--ink-2); }
+.sources li:target { background: #fff6e6; }
+
+@media (min-width: 640px) {
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .mini-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-big { font-size: 44px; }
+}
+@media (min-width: 1000px) {
+  .stat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stat-big { font-size: clamp(30px, 2.6vw, 42px); }
+  .stat-cell { padding-right: 16px; }
+  .stat-cell + .stat-cell { padding-left: 20px; border-left: 1px solid var(--rule); }
+  .why-charts { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+@media (max-width: 479px) {
+  .stat-big { font-size: 32px; }
+  .vbars { gap: 8px; height: 190px; }
+  .vbar-val { font-size: 13px; }
+}
+table.sr-only { display: block; }
+@media (max-width: 479px) {
+  .hbar-table tbody tr { display: grid; }
+  .hbar-table tbody th { width: auto; padding-bottom: 6px; }
+  .hbar-table td { padding-top: 0; }
+  .hbar-table tbody tr + tr > td { border-top: 0; }
+}
