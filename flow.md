@@ -81,5 +81,6 @@ On a rejected action the route returns a structured error. A storage write fault
 ## Changes in this session (India release)
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
-|India fixture|SBI and LIC journey with separate legacy data|domain.mjs, policies.mjs, workspace.mjs, fixtures/, public/, checks/, benchmark-data/|uncommitted|D-013|
-|Ingress|Exact optional HTTPS origin and scoped cookie|server.mjs, public/, india.test.mjs, contract.md, operations.md|uncommitted|D-014|
+|India fixture|SBI and LIC journey with separate legacy data|domain.mjs, policies.mjs, workspace.mjs, fixtures/, public/, checks/, benchmark-data/|38d74d86fd8923ab1d34d55fabb5a44d266f8774|D-013|
+|Ingress|Exact optional HTTPS origin and scoped cookie|server.mjs, public/, india.test.mjs, contract.md, operations.md|38d74d86fd8923ab1d34d55fabb5a44d266f8774|D-014|
+|Host staging|Record verified artifact, temporary smoke and managed service prerequisites|verification.md, handoff.md|documentation checkpoint|D-015|

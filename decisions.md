@@ -107,7 +107,7 @@ Alternatives considered: Reporting confirmation based on review launches would o
 Consequences: New commits are available for local release review under the project publication gate.
 Files: verification.md, delivery.md, judge.md, operations.md, decisions.md, flow.md, handoff.md
 D-013: Add an India judge fixture and preserve legacy claims
-Date / phase / commit: 2026-11-30, India release, uncommitted
+Date / phase / commit: 2026-11-30, India release, 38d74d86fd8923ab1d34d55fabb5a44d266f8774
 Context: The judge experience required SBI and LIC with separately tracked submissions.
 Decision: Add a certified-extract synthetic source and a narrow LIC regular-life policy. Keep prior California data, IDs and receipts separate.
 Why: The setup has no revival and ran over three years, so LIC permits Form 3783A. Tests cover immutable history, restored legacy state, scoped evidence and receiver-specific retries.
@@ -115,10 +115,21 @@ Alternatives considered: Reusing California IDs or the separate client-side simu
 Consequences: Live policy eligibility and acceptance remain with LIC.
 Files: domain.mjs, policies.mjs, workspace.mjs, server.mjs, ocr.mjs, fixtures/death-india-v1.png, infra/handler.mjs, public/, checks/, india.test.mjs, contract.test.mjs, policies.test.mjs, workspace.test.mjs, benchmark-india.mjs, benchmark-data/, contract.md, README.md, operations.md, judge.md, delivery.md, handoff.md, flow.md
 D-014: Keep an exact optional HTTPS request boundary
-Date / phase / commit: 2026-11-30, India release, uncommitted
+Date / phase / commit: 2026-11-30, India release, 38d74d86fd8923ab1d34d55fabb5a44d266f8774
 Context: A reverse proxy would otherwise violate the local Host and Origin contract.
 Decision: Require exact public Host and mutation Origin when configured. Use a Secure path-scoped cookie and keep the listener on loopback.
 Why: Raw HTTP tests cover foreign Host, missing or wrong Origin, and valid Secure-cookie responses.
 Alternatives considered: Trusting forwarded headers or disabling checks would weaken isolation.
 Consequences: Public routing requires a trusted and validated ingress. Loopback defaults continue to work.
 Files: server.mjs, public/app.js, public/index.html, india.test.mjs, contract.md, operations.md, flow.md, handoff.md
+D-015: Stage the verified artifact and stop at the host readiness gates
+Date / phase / commit: 2026-11-30, existing host staging, documentation checkpoint
+Context: The host had an existing managed service stack and no verified public route for the judge release.
+Decision: Reuse the existing instance and stage the verified bundle under a separate non-login service account. Correct only the installed runtime directory ownership and permissions. Leave the managed unit inactive while its runtime filesystem has no free space.
+Why: Systemd rejected reload with zero available bytes against its 16 MiB buffer. The staged HTTP assertions passed in a short-lived dedicated process, which stopped. Trusted public ingress and managed rollback still require host recovery.
+Alternatives considered: Changing the existing proxy, firewall, or container runtime storage would have exceeded the verified safe scope.
+Consequences: No public URL is established. The existing workloads and cloud resources are preserved.
+Symptoms: Runtime permission denied and systemd daemon reload refused.
+Root cause: The dedicated runtime bin directory had mode 0700 for root. Separately, containerd occupied most of the full runtime tmpfs.
+Regression test: Remote staged process verified as the dedicated account, with complete loopback API smoke and a closed listener after shutdown. The remote wrapper returned a cleanup error after those checks.
+Files: verification.md, handoff.md, decisions.md, flow.md, delivery.md, judge.md

@@ -12,7 +12,7 @@ Optional **Start synthetic workspace (owner)** opens leads, invite management, f
 1. Expand the first SBI request. It cites the death record revision and the previous exact submission.
 2. Compare the missing signed form and the authority item that needs clarification. Open their citations. RBI Annex V and SBI Annex I-A are separately labeled.
 3. Select items, prepare the itemized draft and preview it. Download the local text, confirm review and record the simulated submission and receipt.
-4. Switch to LIC. The corresponding death record is ready for review there because SBI's submission does not populate California's timeline.
+4. Switch to LIC. The corresponding death record is ready for review there because SBI's submission does not populate the LIC timeline.
 
 ## Architecture
 The loopback HTTP server checks session and case scope before file access or mutation. The domain layer classifies immutable evidence revisions against one recipient's manifest and pins policy versions. The workspace layer owns synthetic membership, corrections, disclosure and retention. Local OCR runs only on two bundled fixtures. Optional persistent state uses authenticated encryption and atomic replacement. Installed browser tools run locally and build the visual evidence package.
@@ -22,7 +22,7 @@ The automated benchmark is a synthetic regression set, with IDs R01–R16 and a 
 
 The AWS URL field is pending. This package contains a local build and no institutional filing or external notification. Live partners, real documents, production identity and institutional approvals require separate work and authorization.
 
-The [verification report](verification.md) records the exact runnable candidate and the observed 22.76-second video. The local judge archive packages the source, recording, a synthetic reply, desktop and phone screenshots, and checksums.
+The [verification report](verification.md) records the exact runnable candidate and the observed 27.72-second video. The local judge archive packages the source, recording, a synthetic reply, desktop and phone screenshots, and checksums.
 
 ## India source and form basis
 The fixture represents a fictitious regular-life LIC policy in force, with risk starting on 2 April 2020 and death on 19 November 2026. There was no revival or reinstatement. LIC permits the optional 3783A form for the example. LIC independently checks entitlement and may request more documents. The servicing branch, rather than the bank, reviews the insurance claim.
