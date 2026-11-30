@@ -1,929 +1,840 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Mumbai Dash 🛺</title>
-<!-- Three.js via classic script tag — works everywhere, no server needed -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Haqdaar, Clarity in claims</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#1a0a00;overflow:hidden;font-family:'Georgia',serif}
-canvas{display:block;width:100vw;height:100vh;position:absolute;top:0;left:0}
-
-/* ── HUD ── */
-#hud{
-  position:absolute;top:0;left:0;width:100%;height:100%;
-  pointer-events:none;z-index:10;
+:root{
+  --navy:#142D4E; --teal:#087F75; --teal-dk:#066b62; --bg:#F5F7FA; --card:#FFFFFF;
+  --ink:#172B4D; --sub:#64748B; --border:#E2E8F0; --ok:#15803D; --warn:#B45309; --err:#B91C1C;
+  --ok-bg:#ECFDF3; --warn-bg:#FFF7ED; --err-bg:#FEF2F2; --info-bg:#EFF6FF; --info:#1D4ED8;
+  --teal-bg:#E6F4F2; --navy-bg:#EEF2F7; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.1);
+  --shadow-lg:0 10px 30px rgba(16,24,40,.08); --r:12px; --r-sm:8px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
 }
-#topbar{
-  position:absolute;top:14px;left:14px;right:14px;
-  display:flex;justify-content:space-between;align-items:flex-start;
-  gap:8px;flex-wrap:wrap;
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
+svg{display:block}
+.icon{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* banner */
+#banner{background:var(--navy);color:#fff;font-size:12.5px;text-align:center;padding:7px 14px;letter-spacing:.1px}
+#banner b{color:#7FE3D8}
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:var(--r-sm);font-weight:600;font-size:14px;transition:.15s;border:1px solid transparent;white-space:nowrap}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-dk)}
+.btn-ghost{background:#fff;color:var(--navy);border-color:var(--border)}
+.btn-ghost:hover{background:var(--bg)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-navy:hover{background:#0f2340}
+.btn-sm{padding:7px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* ---------- LANDING ---------- */
+#landing{max-width:1120px;margin:0 auto;padding:0 24px}
+.lnav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--navy);letter-spacing:-.3px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--navy));display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:40px 0 56px}
+.hero h1{font-size:46px;line-height:1.08;letter-spacing:-1px;color:var(--navy);font-weight:800}
+.hero p.sub{font-size:18px;color:var(--sub);margin:20px 0 28px;max-width:520px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--teal-bg);color:var(--teal-dk);font-weight:600;font-size:13px;padding:6px 13px;border-radius:999px;margin-bottom:22px}
+.heroCard{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:20px}
+.heroCard .hcrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px}
+.heroCard .hcrow:last-child{margin-bottom:0}
+.dot{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.section{padding:56px 0;border-top:1px solid var(--border)}
+.section h2{font-size:30px;color:var(--navy);letter-spacing:-.5px;margin-bottom:10px}
+.section .lead{color:var(--sub);font-size:17px;max-width:680px;margin-bottom:34px}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.stepc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px}
+.stepc .num{width:30px;height:30px;border-radius:8px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:14px}
+.stepc h3{font-size:16px;color:var(--navy);margin-bottom:6px}
+.stepc p{color:var(--sub);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.feat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:26px}
+.feat h3{color:var(--navy);font-size:18px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.feat p{color:var(--sub);font-size:15px;margin-bottom:8px}
+.trust ul{list-style:none;display:grid;gap:12px}
+.trust li{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-size:15px}
+.awsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:10px}
+.awschip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.awschip .t{font-weight:700;color:var(--navy);font-size:14px}
+.awschip .d{color:var(--sub);font-size:12.5px;margin-top:3px}
+.awschip .st{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:8px}
+footer.lf{border-top:1px solid var(--border);padding:34px 0;color:var(--sub);font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+footer.lf a{color:var(--sub)}
+/* ---------- APP SHELL ---------- */
+#app{display:none;min-height:100vh}
+.topbar{height:60px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 20px;position:sticky;top:0;z-index:30}
+.topbar .brand{font-size:17px}
+.casechip{display:flex;flex-direction:column;line-height:1.2;margin-left:4px}
+.casechip .c1{font-weight:700;color:var(--navy);font-size:14px}
+.casechip .c2{color:var(--sub);font-size:11.5px}
+.progwrap{flex:1;max-width:280px;margin:0 8px}
+.progwrap .pl{font-size:11px;color:var(--sub);margin-bottom:4px;display:flex;justify-content:space-between}
+.progbar{height:7px;background:var(--border);border-radius:99px;overflow:hidden}
+.progbar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .4s}
+.tbtns{margin-left:auto;display:flex;align-items:center;gap:8px}
+.langsel{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.langsel button{padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--sub)}
+.langsel button.on{background:var(--navy);color:#fff}
+.iconbtn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--navy);background:#fff}
+.iconbtn:hover{background:var(--bg)}
+.shell{display:grid;grid-template-columns:230px 1fr}
+.sidebar{background:var(--card);border-right:1px solid var(--border);min-height:calc(100vh - 60px);padding:14px 10px;position:sticky;top:60px;align-self:start}
+.navitem{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:var(--sub);font-weight:600;font-size:14px;width:100%;text-align:left;margin-bottom:2px}
+.navitem:hover{background:var(--bg);color:var(--navy)}
+.navitem.on{background:var(--teal-bg);color:var(--teal-dk)}
+.navitem .badge{margin-left:auto;background:var(--err);color:#fff;font-size:11px;font-weight:700;border-radius:999px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px}
+.navsep{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#94A3B8;font-weight:700;padding:14px 12px 6px}
+.content{padding:26px 30px;max-width:1100px}
+.phead{margin-bottom:22px}
+.phead h1{font-size:25px;color:var(--navy);letter-spacing:-.4px}
+.phead p{color:var(--sub);margin-top:4px;font-size:14.5px}
+/* cards & grids */
+.cards6{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;cursor:pointer;transition:.15s}
+.stat:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.stat .n{font-size:28px;font-weight:800;color:var(--navy);letter-spacing:-1px}
+.stat .l{color:var(--sub);font-size:13px;margin-top:2px;display:flex;align-items:center;gap:7px}
+.stat.err .n{color:var(--err)} .stat.warn .n{color:var(--warn)} .stat.ok .n{color:var(--ok)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px}
+.panel h2,.panel h3{color:var(--navy)}
+.panel.hl{border-left:4px solid var(--teal);background:linear-gradient(90deg,var(--teal-bg),#fff 30%)}
+.sectitle{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--sub);font-weight:700;margin-bottom:12px}
+.claimcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.claimcard .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.claimcard .cn{font-weight:700;color:var(--navy);font-size:16px}
+.claimcard .meta{color:var(--sub);font-size:13px;margin-top:2px}
+.reqrow{display:flex;gap:12px;align-items:flex-start;padding:13px;border:1px solid var(--border);border-radius:10px;margin-top:10px;background:#fff}
+.reqrow .rl{font-weight:600;color:var(--navy);font-size:14.5px}
+.reqrow .rr{color:var(--sub);font-size:13px;margin-top:3px}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.s-ok{background:var(--ok-bg);color:var(--ok)} .s-miss{background:var(--err-bg);color:var(--err)}
+.s-warn{background:var(--warn-bg);color:var(--warn)} .s-ready{background:var(--info-bg);color:var(--info)}
+.s-na{background:var(--bg);color:var(--sub)} .s-old{background:#FDF4FF;color:#A21CAF}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--sub);border:1px solid var(--border)}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+table.tbl th{text-align:left;color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:10px 12px;border-bottom:1px solid var(--border)}
+table.tbl td{padding:12px;border-bottom:1px solid var(--border);vertical-align:top}
+table.tbl tr:last-child td{border-bottom:none}
+.in{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:var(--ink)}
+textarea.in{min-height:260px;resize:vertical;line-height:1.55;font-size:13.5px}
+.timeline{position:relative;padding-left:26px}
+.timeline:before{content:'';position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--border)}
+.tev{position:relative;padding:0 0 18px 6px}
+.tev .td{position:absolute;left:-24px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--teal)}
+.tev.sim .td{border-color:var(--warn)}
+.tev .tt{font-weight:600;color:var(--navy);font-size:14.5px}
+.tev .tm{color:var(--sub);font-size:12.5px}
+.mut{color:var(--sub)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.flex{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wrap{flex-wrap:wrap}
+.toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.note{background:var(--info-bg);border:1px solid #BFDBFE;color:#1E40AF;border-radius:10px;padding:12px 14px;font-size:13px;display:flex;gap:10px}
+.note.amber{background:var(--warn-bg);border-color:#FED7AA;color:#9A3412}
+.ocrbox{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ocrdoc{background:#F8FAFC;border:1px dashed var(--border);border-radius:10px;padding:18px;min-height:220px}
+.fieldrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.conf{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
+/* tutorial / overlay */
+#scrim{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50}
+#spot{position:absolute;border-radius:10px;box-shadow:0 0 0 4px var(--teal),0 0 0 9999px rgba(15,23,42,.55);transition:.25s;pointer-events:none}
+#coach{position:fixed;z-index:60;max-width:330px;background:#fff;border-radius:12px;box-shadow:var(--shadow-lg);padding:18px;display:none}
+#coach .ct{font-weight:700;color:var(--navy);font-size:15px;margin-bottom:6px}
+#coach .cb{color:var(--sub);font-size:13.5px}
+#coach .cf{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+#coach .cp{font-size:12px;color:var(--sub);font-weight:600}
+/* judge bar */
+#judge{display:none;position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--navy);color:#fff;padding:14px 20px}
+#judge .jb{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:16px}
+#judge .jn{flex:1}
+#judge .jt{font-weight:700;font-size:15px}
+#judge .js{font-size:13px;color:#A9C2DE;margin-top:2px}
+#judge .jprog{display:flex;gap:4px;margin-top:8px}
+#judge .jprog i{height:4px;flex:1;background:rgba(255,255,255,.25);border-radius:9px}
+#judge .jprog i.on{background:var(--teal)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;z-index:80;opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1}
+.hide{display:none!important}
+/* responsive */
+#menuBtn{display:none}
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;gap:28px} .hero h1{font-size:34px}
+  .steps4{grid-template-columns:1fr 1fr} .two{grid-template-columns:1fr}
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:60px;bottom:0;width:230px;z-index:40;transform:translateX(-100%);transition:.25s;box-shadow:var(--shadow-lg)}
+  .sidebar.open{transform:none}
+  #menuBtn{display:grid}
+  .cards6{grid-template-columns:1fr 1fr} .ocrbox{grid-template-columns:1fr}
+  .content{padding:18px}
+  .progwrap{display:none}
 }
-.card{
-  background:linear-gradient(160deg,#f6e8c4,#edda9e);
-  border:3px solid #c9a760;border-radius:14px;
-  box-shadow:0 4px 0 #9e7820,0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);
-  padding:7px 16px;display:flex;align-items:center;gap:8px;
-}
-#lvlcard{font-size:13px;color:#7a4810;font-weight:900;white-space:nowrap;letter-spacing:.5px}
-#vpcard{font-size:14px;font-weight:900;color:#7a4810}
-#vpn{font-size:22px;color:#c04800;font-weight:900;min-width:24px;text-align:center}
-#livescard{gap:5px}
-.lh{font-size:22px;transition:opacity .3s}
-.lh.lost{opacity:.2}
-#timecard{gap:5px}
-#timelbl{font-size:11px;color:#7a4810;font-weight:900;letter-spacing:1px}
-#scorecard{flex-direction:column;align-items:flex-end;gap:1px;padding:6px 16px}
-#scorelbl{font-size:10px;letter-spacing:3px;color:#a07830;text-transform:uppercase}
-#scoreval{font-size:28px;color:#7a2800;font-weight:900;line-height:1}
-
-/* bottom control buttons */
-#ctrlbar{
-  position:absolute;bottom:18px;left:0;width:100%;
-  display:flex;justify-content:space-between;padding:0 18px;
-  pointer-events:all;
-}
-.cbtn{
-  background:linear-gradient(160deg,#f6e8c4,#e2cf92);
-  border:3px solid #c9a760;border-radius:13px;
-  box-shadow:0 4px 0 #9e7820,0 5px 15px rgba(0,0,0,.3);
-  width:66px;height:52px;font-size:24px;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  user-select:none;-webkit-user-select:none;
-  transition:transform .1s,box-shadow .1s;
-}
-.cbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #9e7820}
-#cblg{display:flex;gap:10px}
-
-/* popup */
-#popup{
-  position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
-  font-size:28px;color:#ffe060;font-weight:900;
-  text-shadow:0 0 20px #ff8c00,0 2px 0 #7a3000;
-  pointer-events:none;opacity:0;transition:opacity .4s;
-  letter-spacing:2px;white-space:nowrap;
-}
-
-/* vada pav collect pop */
-.vpop{
-  position:absolute;font-size:22px;font-weight:900;color:#ff6800;
-  pointer-events:none;text-shadow:0 1px 6px #ffcc40;
-  animation:vpa .85s ease-out forwards;z-index:30;
-}
-@keyframes vpa{
-  0%{opacity:1;transform:translateY(0) scale(1)}
-  100%{opacity:0;transform:translateY(-65px) scale(1.5)}
-}
-
-/* overlays */
-#vig{
-  position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(10,4,0,.52) 100%);
-  z-index:5;
-}
-#night{
-  position:absolute;inset:0;pointer-events:none;
-  background:rgba(5,10,45,0);z-index:4;transition:background 2.5s ease;
-}
-#spd{
-  position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .5s;
-  background:repeating-linear-gradient(to bottom,transparent 0,transparent 44px,rgba(255,200,100,.04) 44px,rgba(255,200,100,.04) 46px);
-}
-
-/* loading screen */
-#loading{
-  position:absolute;inset:0;background:#1a0a00;z-index:50;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  color:#e8a040;font-size:18px;letter-spacing:2px;
-}
-#loading-ico{font-size:64px;animation:spin 2s linear infinite}
-@keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
-
-/* ── SCREENS ── */
-.screen{
-  position:absolute;inset:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:rgba(16,6,1,.9);backdrop-filter:blur(12px);
-  z-index:40;transition:opacity .5s;
-}
-.screen.hidden{opacity:0;pointer-events:none}
-.sico{font-size:76px;margin-bottom:8px;animation:bob 1.8s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-13px)}}
-.stitle{
-  font-size:clamp(38px,8vw,76px);color:#ffe060;
-  text-shadow:0 0 40px #ff8c00,0 0 80px #ff450044,0 3px 0 #7a3000;
-  letter-spacing:3px;margin-bottom:6px;font-weight:900;
-}
-.ssub{
-  font-size:clamp(13px,2vw,17px);color:#d4a068;letter-spacing:1px;
-  margin-bottom:44px;text-align:center;max-width:440px;line-height:1.75;
-}
-.sbtn{
-  background:linear-gradient(135deg,#ff9200,#ff4700);
-  border:none;border-radius:50px;padding:15px 50px;
-  font-size:18px;color:#fff8e8;letter-spacing:3px;cursor:pointer;
-  pointer-events:all;text-transform:uppercase;font-weight:900;
-  box-shadow:0 0 30px #ff6a0055,0 5px 0 #b03000,0 8px 20px #0006;
-  transition:transform .12s,box-shadow .12s;font-family:inherit;
-}
-.sbtn:hover{transform:scale(1.07) translateY(-2px);box-shadow:0 0 50px #ff6a00aa,0 7px 0 #b03000}
-.sbtn:active{transform:scale(1.02) translateY(2px)}
-.crow{display:flex;gap:10px;align-items:center;margin-top:18px;color:#9a7048;font-size:12px;flex-wrap:wrap;justify-content:center}
-.kc{display:inline-block;background:rgba(255,200,100,.12);border:1.5px solid rgba(255,200,100,.3);border-radius:7px;padding:3px 10px;font-size:12px;color:#e0b060;font-weight:900}
-#fstats{display:flex;gap:22px;margin-bottom:30px;flex-wrap:wrap;justify-content:center}
-.sbox{background:rgba(255,200,100,.1);border:1.5px solid rgba(255,200,100,.22);border-radius:13px;padding:10px 20px;text-align:center}
-.sval{font-size:30px;color:#ffe060;font-weight:900}
-.slbl{font-size:11px;letter-spacing:2px;color:#a07040;text-transform:uppercase}
-
-/* error box */
-#errmsg{
-  position:absolute;bottom:0;left:0;right:0;background:#300;color:#f88;
-  padding:12px 18px;font-size:13px;z-index:100;display:none;
-}
+@media(max-width:400px){.cards6{grid-template-columns:1fr}.hero h1{font-size:28px}}
 </style>
 </head>
 <body>
+<div id="banner"><b>Synthetic demonstration.</b> Every person, claim and document here is fictional. Nothing is sent to any bank, insurer or government office.</div>
 
-<!-- Loading spinner shown while Three.js CDN loads -->
-<div id="loading">
-  <div id="loading-ico">🛺</div>
-  <div style="margin-top:16px">Loading Mumbai...</div>
-</div>
-
-<div id="vig"></div>
-<div id="night"></div>
-<div id="spd"></div>
-
-<!-- HUD -->
-<div id="hud">
-  <div id="topbar">
-    <div class="card" id="lvlcard">🗺 MUMBAI DASH &nbsp;–&nbsp; LVL <span id="lvln">1</span></div>
-    <div class="card" id="vpcard"><span style="font-size:20px">🫓</span>&nbsp;<span id="vpn">0</span></div>
-    <div class="card" id="livescard">
-      <span class="lh" id="lh1">❤️</span>
-      <span class="lh" id="lh2">❤️</span>
-      <span class="lh" id="lh3">❤️</span>
+<!-- ================= LANDING ================= -->
+<div id="landing">
+  <nav class="lnav">
+    <div class="brand"><span class="logo">ह</span> Haqdaar</div>
+    <div class="flex">
+      <button class="btn btn-ghost btn-sm" onclick="enterApp('resources')">Official sources</button>
+      <button class="btn btn-primary btn-sm" onclick="startTutorial()">Start Guided Demo</button>
     </div>
-    <div class="card" id="timecard"><span id="ticon">☀️</span>&nbsp;<span id="timelbl">DAY</span></div>
-    <div class="card" id="scorecard">
-      <div id="scorelbl">Distance</div>
-      <div id="scoreval">0</div>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <span class="pill">● Evidence reconciliation for Indian claims</span>
+      <h1>Protect what your loved ones left behind.</h1>
+      <p class="sub">When a family member passes away, claiming their bank deposits and insurance means facing a different maze at each institution. Haqdaar organises your claims, understands each institution's request, remembers what you already submitted, and prepares your next response, so no family does the same paperwork twice.</p>
+      <div class="cta">
+        <button class="btn btn-primary" onclick="startTutorial()">▶ Start Guided Demo</button>
+        <button class="btn btn-ghost" onclick="enterApp('overview')">Explore Dashboard</button>
+      </div>
+    </div>
+    <div class="heroCard" aria-hidden="true">
+      <div style="font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Rao family · claim overview</div>
+      <div class="hcrow"><span class="dot" style="background:var(--err-bg);color:var(--err)">✕</span><div><div style="font-weight:600;color:var(--navy);font-size:14px">Signed claim application</div><div style="font-size:12.5px;color:var(--sub)">Missing, SBI deceased claim</div></div></div>
+      <div class="hcrow"><span class="dot" style="background:#FDF4FF;color:#A21CAF">↻</span><div><div style="font-weight:600;color:var(--navy);font-size:14px">Death certificate</div><div style="font-size:12.5px;color:var(--sub)">Corrected, earlier version already sent to SBI</div></div></div>
+      <div class="hcrow"><span class="dot" style="background:var(--info-bg);color:var(--info)">↗</span><div><div style="font-weight:600;color:var(--navy);font-size:14px">Identity proof of claimant</div><div style="font-size:12.5px;color:var(--sub)">Ready, can be referenced for LIC too</div></div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>The problem families face</h2>
+    <p class="lead">A bereaved family rarely deals with one institution. There is the bank account, the insurance policy, maybe a pension or shares, each with its own forms, its own officer, and its own request for "one more document." Families re-submit the same death certificate again and again, lose track of what each institution has, and miss what is genuinely still needed. The grief is unavoidable. The duplicate paperwork should not be.</p>
+    <div class="two">
+      <div class="feat"><h3>Different requests, no memory</h3><p>Each institution asks for documents without knowing what the family already provided elsewhere, or even to them, earlier. The family becomes the only system of record, on paper, during the worst week of their life.</p></div>
+      <div class="feat"><h3>Evidence that changes</h3><p>A corrected death certificate or a re-issued ID quietly makes an earlier submission outdated. Nobody tells the family which prepared replies are now stale, until an officer rejects them.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>How Haqdaar works</h2>
+    <p class="lead">Four steps, in the family's own language.</p>
+    <div class="steps4">
+      <div class="stepc"><div class="num">1</div><h3>Organise your claims</h3><p>One place for every institution, bank, insurer, pension, and where each one stands.</p></div>
+      <div class="stepc"><div class="num">2</div><h3>Understand the request</h3><p>Read each institution's notice in plain language, with the official rule behind every requirement.</p></div>
+      <div class="stepc"><div class="num">3</div><h3>See what's already done</h3><p>Reconcile each request against what you've already submitted, and avoid sending it twice.</p></div>
+      <div class="stepc"><div class="num">4</div><h3>Prepare your response</h3><p>Generate a targeted, editable reply that addresses exactly what the institution asked for.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>What makes it different</h2>
+    <p class="lead">Haqdaar is not a document checklist or a chatbot. Its core is an <b>evidence reconciliation engine</b> that reasons across institutions.</p>
+    <div class="two">
+      <div class="feat"><h3>🔁 Cross-institution reconciliation</h3><p>The death certificate the family sent to the bank is recognised when the insurer asks for it. One piece of evidence, tracked everywhere it is needed.</p></div>
+      <div class="feat"><h3>🗂 Version &amp; stale-response detection</h3><p>Correct a document and Haqdaar versions it, re-checks every affected claim, and flags any reply that was built on the old version as outdated, before an officer does.</p></div>
+    </div>
+  </section>
+
+  <section class="section trust">
+    <h2>What this does, and does not, do</h2>
+    <p class="lead">Trust is the whole point. We are deliberate about our limits.</p>
+    <ul>
+      <li><span style="color:var(--ok)">✓</span> Helps you organise claims, understand requests, and prepare responses you submit yourself through official channels.</li>
+      <li><span style="color:var(--err)">✕</span> Never sends anything to a bank, insurer or government office. It is not connected to any institution.</li>
+      <li><span style="color:var(--err)">✕</span> Makes no decision on eligibility, acceptance or payment, those remain entirely with the relevant institution.</li>
+      <li><span style="color:var(--ok)">✓</span> This public demonstration uses only fictional documents. It does not accept real financial or identity documents.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Built on AWS</h2>
+    <p class="lead">Honest status of the cloud architecture. Services are marked for what they actually do in this build.</p>
+    <div class="awsgrid">
+      <div class="awschip"><div class="t">Amazon Textract</div><div class="d">Reads uploaded fictional documents into reviewable fields</div><span class="st" style="background:var(--warn-bg);color:var(--warn)">Adapter ready · not yet live</span></div>
+      <div class="awschip"><div class="t">AWS Lambda + API Gateway</div><div class="d">Stateless API for the reconciliation engine</div><span class="st" style="background:var(--warn-bg);color:var(--warn)">Planned</span></div>
+      <div class="awschip"><div class="t">Amazon DynamoDB</div><div class="d">Per-session case state and document versions</div><span class="st" style="background:var(--warn-bg);color:var(--warn)">Planned</span></div>
+      <div class="awschip"><div class="t">Amazon S3</div><div class="d">Synthetic document store</div><span class="st" style="background:var(--warn-bg);color:var(--warn)">Planned</span></div>
+    </div>
+    <p class="mut" style="font-size:13px;margin-top:14px">This front-end runs fully in the browser for the demo. The reconciliation logic is deterministic and cloud-ready; the AWS wiring is the next milestone before Demo Day on 17 Dec.</p>
+  </section>
+
+  <footer class="lf">
+    <div>Haqdaar, <i>What is rightfully yours, made easier to claim.</i> · Synthetic demonstration, fictional data.</div>
+    <div class="flex wrap">
+      <a href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12901" target="_blank" rel="noopener">RBI deceased-depositor directions</a>
+      <a href="https://licindia.in/web/guest/download-forms" target="_blank" rel="noopener">LIC claim forms</a>
+      <a href="#" onclick="enterApp('overview');return false">Open dashboard</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="topbar">
+    <button id="menuBtn" class="iconbtn" aria-label="Menu" onclick="document.querySelector('.sidebar').classList.toggle('open')"><svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    <div class="brand"><span class="logo">ह</span> Haqdaar</div>
+    <div class="casechip"><span class="c1" data-i="caseName">Rao family</span><span class="c2" data-i="caseSub">Demonstration case · fictional</span></div>
+    <div class="progwrap">
+      <div class="pl"><span data-i="progress">Claim progress</span><span id="progPct">0%</span></div>
+      <div class="progbar"><i id="progBar" style="width:0%"></i></div>
+    </div>
+    <div class="tbtns">
+      <div class="langsel" role="group" aria-label="Language">
+        <button id="langEn" class="on" onclick="setLang('en')">EN</button>
+        <button id="langHi" onclick="setLang('hi')">हि</button>
+      </div>
+      <button class="iconbtn" title="Guided tour" aria-label="Guided tour" onclick="startTutorial()"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12" y2="17"/></svg></button>
+      <button class="btn btn-navy btn-sm" onclick="startJudge()">▶ <span data-i="judgeBtn">3-Min Judge Demo</span></button>
+      <button class="iconbtn" title="Restart demo" aria-label="Restart demo" onclick="restartDemo()"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
     </div>
   </div>
-  <div id="ctrlbar">
-    <div id="cblg">
-      <button class="cbtn" id="cbl">←</button>
-      <button class="cbtn" id="cbr">→</button>
-    </div>
-    <button class="cbtn" id="cbf">⬆</button>
-  </div>
-  <div id="popup"></div>
-</div>
 
-<!-- Start screen -->
-<div class="screen" id="sstart">
-  <div class="sico">🛺</div>
-  <div class="stitle">MUMBAI DASH</div>
-  <div class="ssub">Drive through Mumbai's chaotic streets!<br>Dodge obstacles · Collect 🫓 Vada Pav · Survive the night</div>
-  <button class="sbtn" id="startbtn">CHALTE HAI! 🚦</button>
-  <div class="crow">
-    <span class="kc">← →</span> Lane &nbsp;
-    <span class="kc">A D</span> Lane &nbsp;
-    <span class="kc">↑ W</span> Hop
+  <div class="shell">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content" id="content" tabindex="-1"></main>
   </div>
 </div>
 
-<!-- Game Over -->
-<div class="screen hidden" id="sgover">
-  <div style="font-size:66px;margin-bottom:8px">💥</div>
-  <div class="stitle" style="font-size:clamp(28px,5vw,54px)">ARREY BHAI!</div>
-  <div class="ssub">The rickshaw is done for today, yaar.</div>
-  <div id="fstats">
-    <div class="sbox"><div class="sval" id="fs1">0</div><div class="slbl">Distance</div></div>
-    <div class="sbox"><div class="sval" id="fs2">0</div><div class="slbl">Vada Pav 🫓</div></div>
-    <div class="sbox"><div class="sval" id="fs3">1</div><div class="slbl">Level</div></div>
-  </div>
-  <button class="sbtn" id="restartbtn">PHIR SE CHALO 🔄</button>
+<!-- overlays -->
+<div id="scrim"></div><div id="spot"></div>
+<div id="coach" role="dialog" aria-live="polite">
+  <div class="ct" id="coachT"></div><div class="cb" id="coachB"></div>
+  <div class="cf"><span class="cp" id="coachP"></span><span class="flex">
+    <button class="btn btn-ghost btn-sm" onclick="endTour()" id="coachSkip">Skip</button>
+    <button class="btn btn-ghost btn-sm" onclick="tourStep(-1)" id="coachBack">Back</button>
+    <button class="btn btn-primary btn-sm" onclick="tourStep(1)" id="coachNext">Next</button>
+  </span></div>
 </div>
-
-<div id="errmsg"></div>
+<div id="judge">
+  <div class="jb">
+    <div class="jn"><div class="jt" id="judgeT"></div><div class="js" id="judgeS"></div><div class="jprog" id="judgeP"></div></div>
+    <button class="btn btn-ghost btn-sm" onclick="endJudge()">Exit</button>
+    <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="judgeStep(-1)">Back</button>
+    <button class="btn btn-primary btn-sm" onclick="judgeStep(1)" id="judgeNext">Next</button>
+  </div>
+</div>
+<div id="toast"></div>
 
 <script>
-// ── Wait for Three.js to load, then start ──────────────────────
-window.addEventListener('error', function(e){
-  document.getElementById('errmsg').style.display='block';
-  document.getElementById('errmsg').textContent='Error: '+e.message+' (line '+e.lineno+')';
-});
+/* ============================================================
+   Haqdaar, self-contained demo app (no backend, no AWS calls)
+   ============================================================ */
+const UID = () => Math.random().toString(36).slice(2,9);
+const todayISO = '2026-11-30';
+const fmt = d => new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 
-window.onload = function() {
-  if(typeof THREE === 'undefined'){
-    document.getElementById('loading').innerHTML='<div style="color:#f88;font-size:16px;padding:20px;text-align:center">⚠️ Could not load Three.js CDN.<br>Please check your internet connection.</div>';
-    return;
-  }
-  document.getElementById('loading').style.display='none';
-  initGame();
+/* ---------- i18n (English + Hindi for key UI) ---------- */
+const I18N = {
+  en:{ caseName:'Rao family', caseSub:'Demonstration case · fictional', progress:'Claim progress', judgeBtn:'3-Min Judge Demo',
+    nav_overview:'Overview', nav_claims:'My Claims', nav_vault:'Document Vault', nav_recon:'Evidence Reconciliation',
+    nav_notices:'Institution Notices', nav_response:'Response Builder', nav_timeline:'Claim Timeline',
+    nav_resources:'Official Resources', nav_tutorial:'Guided Tutorial', nav_settings:'Settings',
+    grp_main:'Overview', grp_work:'Your claim', grp_help:'Help',
+    next_title:'What should you do next?', },
+  hi:{ caseName:'राव परिवार', caseSub:'प्रदर्शन केस · काल्पनिक', progress:'दावे की प्रगति', judgeBtn:'3-मिनट जज डेमो',
+    nav_overview:'सारांश', nav_claims:'मेरे दावे', nav_vault:'दस्तावेज़ वॉल्ट', nav_recon:'साक्ष्य मिलान',
+    nav_notices:'संस्थान सूचनाएँ', nav_response:'उत्तर निर्माता', nav_timeline:'दावा समयरेखा',
+    nav_resources:'आधिकारिक स्रोत', nav_tutorial:'निर्देशित डेमो', nav_settings:'सेटिंग्स',
+    grp_main:'सारांश', grp_work:'आपका दावा', grp_help:'सहायता',
+    next_title:'आगे आपको क्या करना चाहिए?', }
+};
+let LANG='en';
+const t = k => (I18N[LANG][k] || I18N.en[k] || k);
+
+/* ---------- document types ---------- */
+const DOC = {
+  death:   {key:'death',   name:'Death certificate',       person:'Mira Rao'},
+  claimID: {key:'claimID', name:'Identity proof of claimant', person:'Tara Rao'},
+  sbiForm: {key:'sbiForm', name:'SBI claim form (Annex I-A)', person:'Tara Rao'},
+  licFormA:{key:'licFormA',name:'LIC Claim Form A (3783)',  person:'Tara Rao'},
+  policy:  {key:'policy',  name:'LIC original policy bond',  person:'Mira Rao'},
+  authority:{key:'authority',name:'Proof of authority to claim', person:'Tara Rao'},
 };
 
-function initGame() {
-
-// ════════════════════════════════════════
-//  CONFIG  — tweak everything here
-// ════════════════════════════════════════
-var C = {
-  LANE_W    : 2.4,   NUM_LANES : 3,
-  GND_D     : 100,   GND_W     : 12,
-  ISPD      : 7,     MAXSPD    : 26,   SINC : 0.0018,
-  HOP_H     : 0.95,  HOP_DUR   : 0.21,
-  LANE_T    : 0.13,  PLY_Y     : 0.5,  INV_T: 2.0,
-  SPWN_Z    : -64,   DESP_Z    : 9,
-  SPWN_I    : 1.55,  MIN_GAP   : 0.5,
-  VP_CHANCE : 0.40,
-  TP_H      : 2.55,  STKSZ     : 1.9,
-  CAM_H     : 10,    CAM_BK    : 13,   CAM_FOV: 52,
-  CAM_LY    : 0.5,   CAM_LZ    : -6,
-  DAY_PTS   : 400,   NIGHT_PTS : 320,  LVL_PTS: 350,
-};
-
-// ════════════════════════════════════════
-//  SCENE SETUP
-// ════════════════════════════════════════
-var renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-
-var scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xffe4b0, 0.017);
-
-var camera = new THREE.PerspectiveCamera(C.CAM_FOV, window.innerWidth/window.innerHeight, 0.1, 250);
-camera.position.set(0, C.CAM_H, C.CAM_BK);
-camera.lookAt(0, C.CAM_LY, C.CAM_LZ);
-
-window.addEventListener('resize', function(){
-  camera.aspect = window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// ════════════════════════════════════════
-//  LIGHTS
-// ════════════════════════════════════════
-var ambL = new THREE.AmbientLight(0xfff4e0, 1.0);
-scene.add(ambL);
-
-var sunL = new THREE.DirectionalLight(0xffcc88, 2.0);
-sunL.position.set(8, 18, 10);
-sunL.castShadow = true;
-sunL.shadow.mapSize.width = sunL.shadow.mapSize.height = 1024;
-sunL.shadow.camera.left = -25; sunL.shadow.camera.right = 25;
-sunL.shadow.camera.top  =  25; sunL.shadow.camera.bottom = -25;
-sunL.shadow.camera.far  = 100; sunL.shadow.bias = -0.001;
-scene.add(sunL);
-
-var moonL = new THREE.DirectionalLight(0x8899ff, 0);
-moonL.position.set(-8, 14, 6);
-scene.add(moonL);
-
-scene.add(new THREE.HemisphereLight(0xffeedd, 0xd4a860, 0.5));
-
-// ════════════════════════════════════════
-//  SKY (gradient sphere)
-// ════════════════════════════════════════
-var skyGeo = new THREE.SphereGeometry(110, 16, 8);
-var skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  uniforms: {
-    tD:    { value: new THREE.Color(0xffca78) },
-    bD:    { value: new THREE.Color(0xffe0a0) },
-    tN:    { value: new THREE.Color(0x030812) },
-    bN:    { value: new THREE.Color(0x07102a) },
-    blend: { value: 0.0 }
+/* ---------- institutions / claim packs (grounded, source-linked) ---------- */
+const INSTITUTIONS = [
+  {
+    id:'sbi', name:'State Bank of India', asset:'Savings deposit', route:'Deceased claim · registered nominee',
+    policy:'RBI Master Direction on customer service, settlement of deceased claims', version:'sbi-nominee-2026-11', reviewed:'2026-11-29',
+    link:'https://www.sbi.co.in/web/faq-s/faq-deceased-accounts', link2:'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12901',
+    requirements:[
+      {id:'sbi-form', label:'Signed claim application (Annex I-A)', doc:'sbiForm'},
+      {id:'sbi-death',label:'Death certificate of the depositor', doc:'death'},
+      {id:'sbi-kyc',  label:'Officially Valid Document (KYC) of the nominee', doc:'claimID'},
+      {id:'sbi-auth', label:'Confirmation of authority held (nominee vs legal heir)', doc:'authority', clarify:true},
+    ]
   },
-  vertexShader: [
-    'varying vec3 vP;',
-    'void main(){',
-    '  vP=(modelMatrix*vec4(position,1.)).xyz;',
-    '  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);',
-    '}'
-  ].join('\n'),
-  fragmentShader: [
-    'uniform vec3 tD,bD,tN,bN; uniform float blend; varying vec3 vP;',
-    'void main(){',
-    '  float h=normalize(vP+vec3(0,6,0)).y;',
-    '  vec3 day=mix(bD,tD,clamp(pow(max(h,0.),.6),0.,1.));',
-    '  vec3 night=mix(bN,tN,clamp(pow(max(h,0.),.4),0.,1.));',
-    '  gl_FragColor=vec4(mix(day,night,blend),1.);',
-    '}'
-  ].join('\n'),
-});
-scene.add(new THREE.Mesh(skyGeo, skyMat));
-
-// ════════════════════════════════════════
-//  GROUND (scrolling road)
-// ════════════════════════════════════════
-var gndCanvas = document.createElement('canvas');
-gndCanvas.width = gndCanvas.height = 512;
-var gc = gndCanvas.getContext('2d');
-// Asphalt base
-gc.fillStyle = '#787060'; gc.fillRect(0,0,512,512);
-// Noise
-for(var ni=0;ni<1200;ni++){
-  gc.fillStyle='rgba(0,0,0,'+(Math.random()*.07)+')';
-  gc.fillRect(Math.random()*512,Math.random()*512,Math.random()*5+1,Math.random()*2+1);
-}
-// Cardboard kerb strips
-gc.fillStyle='#d8c898'; gc.fillRect(0,0,512,48); gc.fillRect(0,464,512,48);
-// Kerb grid
-gc.strokeStyle='#bfa870'; gc.lineWidth=1;
-for(var gi=0;gi<=512;gi+=64){
-  gc.beginPath(); gc.moveTo(gi,0); gc.lineTo(gi,48); gc.stroke();
-  gc.beginPath(); gc.moveTo(gi,464); gc.lineTo(gi,512); gc.stroke();
-}
-for(var gy=0;gy<48;gy+=12){
-  gc.beginPath(); gc.moveTo(0,gy); gc.lineTo(512,gy); gc.stroke();
-  gc.beginPath(); gc.moveTo(0,464+gy); gc.lineTo(512,464+gy); gc.stroke();
-}
-// Lane dashes
-gc.setLineDash([26,20]); gc.strokeStyle='rgba(255,255,255,.75)'; gc.lineWidth=5;
-[512/3,512*2/3].forEach(function(lx){
-  gc.beginPath(); gc.moveTo(lx,0); gc.lineTo(lx,512); gc.stroke();
-});
-gc.setLineDash([]);
-
-var gndTex = new THREE.CanvasTexture(gndCanvas);
-gndTex.wrapS = gndTex.wrapT = THREE.RepeatWrapping;
-gndTex.repeat.set(1.5, 18);
-
-// Curved ground plane
-var gndGeo = new THREE.PlaneGeometry(C.GND_W, C.GND_D, 20, 60);
-var gndPos = gndGeo.attributes.position;
-for(var vi=0; vi<gndPos.count; vi++){
-  gndPos.setY(vi, gndPos.getY(vi) + 0.009 * gndPos.getZ(vi) * gndPos.getZ(vi));
-}
-gndPos.needsUpdate = true;
-gndGeo.computeVertexNormals();
-
-var groundMesh = new THREE.Mesh(gndGeo, new THREE.MeshLambertMaterial({ map: gndTex, color: 0xe0d8c0 }));
-groundMesh.rotation.x = -Math.PI/2;
-groundMesh.position.set(0, 0, -C.GND_D/2 + 10);
-groundMesh.receiveShadow = true;
-scene.add(groundMesh);
-
-// ════════════════════════════════════════
-//  SIDEWALKS + STREET LAMPS
-// ════════════════════════════════════════
-var lampBulbs = [];
-[-1, 1].forEach(function(s){
-  var xc = s * (C.GND_W/2 + 1.1);
-  // Pavement slab
-  var sw = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 0.12, C.GND_D),
-    new THREE.MeshPhongMaterial({ color: 0xe8d8b0, flatShading: true })
-  );
-  sw.position.set(xc, 0.06, -C.GND_D/2 + 10);
-  sw.receiveShadow = true;
-  scene.add(sw);
-  // Tile lines
-  for(var tz=-C.GND_D/2; tz<C.GND_D/2; tz+=2.4){
-    var tl = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.13,0.05), new THREE.MeshBasicMaterial({color:0xbfa870}));
-    tl.position.set(xc, 0.12, tz); scene.add(tl);
+  {
+    id:'lic', name:'Life Insurance Corporation (LIC)', asset:'Life insurance policy', route:'Death claim · registered nominee',
+    policy:'LIC death-claim requirements (Claim Form A route)', version:'lic-deathclaim-2026-11', reviewed:'2026-11-29',
+    link:'https://licindia.in/web/guest/download-forms',
+    requirements:[
+      {id:'lic-form', label:'Claim Form A (Form 3783), signed by the nominee', doc:'licFormA'},
+      {id:'lic-death',label:'Death certificate issued by municipal authority', doc:'death'},
+      {id:'lic-policy',label:'Original policy document / bond', doc:'policy'},
+      {id:'lic-kyc',  label:'Nominee identity & address proof', doc:'claimID'},
+      {id:'lic-early',label:'Medical attendant certificate (Form B), only if death within 3 policy years', doc:null, na:true},
+    ]
   }
-  // Lamp poles
-  for(var lz=-56; lz<5; lz+=14){
-    var px = xc + s*(-0.6);
-    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,5,8), new THREE.MeshPhongMaterial({color:0x606060,flatShading:true}));
-    pole.position.set(px, 2.5, lz); pole.castShadow = true; scene.add(pole);
-    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.08,0.08), new THREE.MeshLambertMaterial({color:0x606060}));
-    arm.position.set(px, 4.8, lz); scene.add(arm);
-    var bulbMat = new THREE.MeshStandardMaterial({ color:0xffee88, emissive:new THREE.Color(0xffee44), emissiveIntensity:0.1 });
-    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17,8,6), bulbMat);
-    bulb.position.set(px + s*0.34, 4.82, lz);
-    scene.add(bulb);
-    lampBulbs.push(bulbMat);
-  }
-});
+];
 
-// ════════════════════════════════════════
-//  BUILDINGS
-// ════════════════════════════════════════
-var BCOLS = [0xffcba4,0xffd6b4,0xffb896,0xf0c878,0xe8d4b0,0xf4bfa8,0xffaa70,0xf0e0b0,0xd4e8c0,0xb8d8f0];
-var BNAMES = ['SHARMA STORES','CHAI CHAI','HAIR SALON','MUMBAI BAKERY','IRANI CAFÉ','MOBILE ZONE','PAAN SHOP','JUICE CORNER','BOOK DEPOT','TIFFIN WALA'];
-var AWCOLS = [0xcc3300,0x0055aa,0x008830,0x990099,0xcc7700,0x006688];
-var windowMats = [];
-
-var bsi = 0;
-[-1,1].forEach(function(s){
-  for(var bz=-65; bz<6; bz+=11){
-    var xb = s*(C.GND_W/2 + 2.2);
-    var bw = 3.2 + Math.random()*2.2;
-    var bh = 2.8 + Math.random()*4.2;
-    var bd = 2.4;
-    var xc = xb + s*(bw*0.5 + 0.3);
-
-    // Body
-    var body = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, bh, bd),
-      new THREE.MeshPhongMaterial({ color: BCOLS[bsi % BCOLS.length], flatShading: true })
-    );
-    body.position.set(xc, bh/2, bz); body.castShadow = true; body.receiveShadow = true;
-    scene.add(body);
-
-    // Roof ledge
-    var rl = new THREE.Mesh(new THREE.BoxGeometry(bw+0.3,0.25,bd+0.3), new THREE.MeshPhongMaterial({color:0xe0ccaa,flatShading:true}));
-    rl.position.set(xc, bh+0.12, bz); scene.add(rl);
-
-    // Signboard
-    var sw2 = bw*0.82, sh2 = 0.62;
-    var sc2 = document.createElement('canvas');
-    sc2.width = 256; sc2.height = Math.max(32, Math.round(256*sh2/sw2));
-    var sctx = sc2.getContext('2d');
-    sctx.fillStyle='#fff8e8'; sctx.fillRect(0,0,sc2.width,sc2.height);
-    sctx.strokeStyle='#c09050'; sctx.lineWidth=6; sctx.strokeRect(3,3,sc2.width-6,sc2.height-6);
-    sctx.fillStyle='#7a3800';
-    var fsize = Math.round(sc2.height*0.52);
-    sctx.font = 'bold '+fsize+'px sans-serif';
-    sctx.textAlign='center'; sctx.textBaseline='middle';
-    sctx.fillText(BNAMES[bsi % BNAMES.length], sc2.width/2, sc2.height/2);
-    var sgn = new THREE.Mesh(
-      new THREE.PlaneGeometry(sw2, sh2),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc2), side: THREE.DoubleSide })
-    );
-    var sgz = (s > 0) ? bz - bd/2 - 0.02 : bz + bd/2 + 0.02;
-    sgn.position.set(xc, bh*0.58, sgz);
-    if(s > 0) sgn.rotation.y = Math.PI;
-    scene.add(sgn);
-
-    // Windows
-    for(var wi=0; wi<3; wi++){
-      var wmat = new THREE.MeshStandardMaterial({ color:0xddeeff, emissive:new THREE.Color(0xfff8cc), emissiveIntensity:0.05 });
-      var win = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,0.07), wmat);
-      var wzp = (s > 0) ? bz - bd/2 : bz + bd/2;
-      win.position.set(xc+(wi-1)*0.82, bh*0.52 + Math.random()*0.6, wzp + s*0.04);
-      scene.add(win);
-      windowMats.push(wmat);
-    }
-
-    // Awning
-    var aw = new THREE.Mesh(new THREE.BoxGeometry(bw*0.88,0.14,0.75), new THREE.MeshPhongMaterial({color:AWCOLS[bsi%AWCOLS.length],flatShading:true}));
-    var awz = (s > 0) ? bz - bd/2 - 0.28 : bz + bd/2 + 0.28;
-    aw.rotation.x = -0.18; aw.position.set(xc, 0.88, awz); scene.add(aw);
-
-    bsi++;
-  }
-});
-
-// Grass tufts beside sidewalk
-var gcolors = [0xa8d8a0,0x90c890,0xb8e0a8,0x80b878];
-for(var gi2=0;gi2<50;gi2++){
-  var gs = Math.random()>0.5?1:-1;
-  var gx2 = gs*(C.GND_W/2+3.5+Math.random()*4);
-  var gz2 = -(Math.random()*80+5);
-  var gh2 = Math.random()*0.6+0.2;
-  var gmesh = new THREE.Mesh(
-    new THREE.ConeGeometry(Math.random()*0.4+0.2,gh2,5),
-    new THREE.MeshPhongMaterial({color:gcolors[Math.floor(Math.random()*4)],flatShading:true})
-  );
-  gmesh.position.set(gx2,gh2/2,gz2); gmesh.rotation.y=Math.random()*Math.PI;
-  scene.add(gmesh);
+/* ---------- seeded synthetic state ---------- */
+let S; // live state
+function seed(){
+  S = {
+    lang:'en',
+    documents:[
+      // death certificate: v1 submitted to SBI, later corrected to v2
+      {id:'death-v1', type:'death', version:1, status:'reviewed', added:'2026-11-12', submittedTo:['sbi'],
+        changes:'Original issued copy', extracted:{'Name of deceased':['Meera Rao',0.71],'Date of death':['03 Nov 2026',0.93],'Registration no.':['MH-2026-00482',0.88]}},
+      {id:'claimID-v1', type:'claimID', version:1, status:'reviewed', added:'2026-11-14', submittedTo:[],
+        changes:'Aadhaar of claimant (masked)', extracted:{'Name':['Tara Rao',0.96],'Address':['Pune, Maharashtra',0.9]}},
+      {id:'policy-v1', type:'policy', version:1, status:'reviewed', added:'2026-11-14', submittedTo:[],
+        changes:'Original LIC endowment bond', extracted:{'Policy no.':['LIC-884120973',0.94],'Life assured':['Mira Rao',0.92]}},
+      // sbiForm and licFormA not yet created => missing. authority ambiguous.
+      {id:'authority-v1', type:'authority', version:1, status:'needs-review', added:'2026-11-27', submittedTo:[],
+        changes:'Nominee registration not clearly stated on passbook copy', extracted:{'Nominee registered?':['Unclear',0.41]}},
+    ],
+    notices:[
+      {id:'ntc-sbi', inst:'sbi', received:'2026-11-26', ref:'SBI/DEC/2026/4471',
+        body:'With reference to the deceased claim lodged for the above account, kindly submit the signed claim application and the death certificate of the depositor. Please also clarify the capacity in which the claim is made (registered nominee or legal heir).',
+        requested:['sbi-form','sbi-death','sbi-kyc','sbi-auth'], read:false},
+      {id:'ntc-lic', inst:'lic', received:'2026-11-28', ref:'LIC/CL/2026/99120',
+        body:'To process the death claim under the policy, please submit Claim Form A duly signed by the nominee, the death certificate of the life assured, and the original policy bond. Nominee KYC on file is acknowledged.',
+        requested:['lic-form','lic-death','lic-policy','lic-kyc'], read:false},
+    ],
+    responses:[],
+    timeline:[
+      {at:'2026-11-10', title:'Claim case created for the Rao family', kind:'real'},
+      {at:'2026-11-12', title:'Death certificate (v1) added to the vault', kind:'real'},
+      {at:'2026-11-15', title:'Death certificate (v1) submitted to State Bank of India', kind:'sim'},
+      {at:'2026-11-26', title:'Notice received from State Bank of India', kind:'sim'},
+      {at:'2026-11-28', title:'Notice received from LIC', kind:'sim'},
+    ],
+    corrected:true, // death cert already corrected in seed to show the full story; tutorial re-walks it
+    lang:'en'
+  };
 }
+seed();
 
-// ════════════════════════════════════════
-//  PLAYER — autorickshaw
-// ════════════════════════════════════════
-var plyGroup = new THREE.Group();
-
-// Body
-var pb = new THREE.Mesh(new THREE.BoxGeometry(1.15,0.58,1.72), new THREE.MeshPhongMaterial({color:0xffd600,flatShading:true}));
-pb.position.y=0.29; pb.castShadow=true; plyGroup.add(pb);
-// Canopy
-var pc = new THREE.Mesh(new THREE.BoxGeometry(1.04,0.38,1.3), new THREE.MeshPhongMaterial({color:0x111122,flatShading:true}));
-pc.position.set(0,0.77,-0.12); pc.castShadow=true; plyGroup.add(pc);
-// Windscreen
-var ws = new THREE.Mesh(new THREE.BoxGeometry(0.98,0.3,0.07), new THREE.MeshLambertMaterial({color:0x4488aa,transparent:true,opacity:0.72}));
-ws.position.set(0,0.75,0.71); plyGroup.add(ws);
-// Stripe
-var pst = new THREE.Mesh(new THREE.BoxGeometry(1.17,0.1,1.74), new THREE.MeshBasicMaterial({color:0x111111}));
-pst.position.y=0.44; plyGroup.add(pst);
-// Number plate
-var np = new THREE.Mesh(new THREE.BoxGeometry(0.52,0.14,0.05), new THREE.MeshBasicMaterial({color:0xffffff}));
-np.position.set(0,0.22,0.87); plyGroup.add(np);
-// Wheels
-var wGeo = new THREE.CylinderGeometry(0.23,0.23,0.13,10);
-var wMat = new THREE.MeshPhongMaterial({color:0x1a1a1a,flatShading:true});
-var hGeo = new THREE.CylinderGeometry(0.1,0.1,0.14,8);
-var hMat = new THREE.MeshLambertMaterial({color:0x888888});
-[[0.58,0,0.58],[-0.58,0,0.58],[0.58,0,-0.56],[-0.58,0,-0.56]].forEach(function(pos){
-  var w = new THREE.Mesh(wGeo, wMat); w.rotation.z=Math.PI/2; w.position.set(pos[0],0.14,pos[2]); w.castShadow=true; plyGroup.add(w);
-  var h = new THREE.Mesh(hGeo, hMat); h.rotation.z=Math.PI/2; h.position.set(pos[0],0.14,pos[2]); plyGroup.add(h);
-});
-// Headlight
-var headlight = new THREE.PointLight(0xffee88, 0, 6);
-headlight.position.set(0,0.4,1); plyGroup.add(headlight);
-// Underglow
-var uglow = new THREE.PointLight(0xffcc44,0.6,4);
-uglow.position.set(0,0.3,0);
-plyGroup.add(uglow);
-
-scene.add(plyGroup);
-
-// ════════════════════════════════════════
-//  OBSTACLE TEXTURES (canvas-drawn)
-// ════════════════════════════════════════
-function mkTex(type) {
-  var cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  var ctx = cv.getContext('2d'); ctx.clearRect(0,0,256,256);
-
-  if(type === 'dog') {
-    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(128,155,105,72,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#c8916a'; ctx.beginPath(); ctx.ellipse(128,157,93,60,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#b8815a'; ctx.beginPath(); ctx.ellipse(190,134,46,37,0.3,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#9a6840'; ctx.beginPath(); ctx.ellipse(214,112,15,22,0.8,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='#b8815a'; ctx.lineWidth=11; ctx.lineCap='round';
-    ctx.beginPath(); ctx.arc(58,132,30,0.2,Math.PI*1.2,false); ctx.stroke();
-    [[100,198],[130,202],[160,198]].forEach(function(p){ ctx.fillStyle='#c8916a'; ctx.beginPath(); ctx.ellipse(p[0],p[1],14,9,0,0,Math.PI*2); ctx.fill(); });
-    ctx.strokeStyle='#5a3018'; ctx.lineWidth=3;
-    [[182,132],[198,128]].forEach(function(p){ ctx.beginPath(); ctx.moveTo(p[0]-8,p[1]); ctx.quadraticCurveTo(p[0],p[1]+5,p[0]+8,p[1]); ctx.stroke(); });
-    ctx.fillStyle='#3a2010'; ctx.beginPath(); ctx.ellipse(208,142,7,5,0,0,Math.PI*2); ctx.fill();
-    ctx.font='bold 20px serif'; ctx.fillText('z z z',156,108);
-
-  } else if(type === 'barricade') {
-    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(29,59,198,96,12); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.roundRect(38,68,180,78,7); ctx.clip();
-    for(var i=0;i<7;i++){ ctx.fillStyle=i%2===0?'#ff5500':'#ffffff'; ctx.fillRect(38+i*180/7,68,180/7,78); }
-    ctx.restore();
-    [58,200].forEach(function(lx){ ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(lx,59,9,9,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ff2200'; ctx.beginPath(); ctx.ellipse(lx,59,6,6,0,0,Math.PI*2); ctx.fill(); });
-    ctx.fillStyle='#111'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('WORK IN PROGRESS',128,104); ctx.fillStyle='#003388'; ctx.font='bold 13px sans-serif'; ctx.fillText('BMC',128,122);
-    ctx.fillStyle='#888'; ctx.fillRect(58,146,11,55); ctx.fillRect(188,146,11,55);
-    ctx.fillStyle='#666'; ctx.fillRect(48,201,32,10); ctx.fillRect(178,201,32,10);
-
-  } else if(type === 'chai') {
-    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(78,58,100,162,14); ctx.fill();
-    ctx.fillStyle='rgba(180,220,235,.45)';
-    ctx.beginPath(); ctx.moveTo(88,78); ctx.lineTo(172,78); ctx.lineTo(163,214); ctx.lineTo(97,214); ctx.closePath(); ctx.fill();
-    ctx.fillStyle='#c87020';
-    ctx.beginPath(); ctx.moveTo(91,106); ctx.lineTo(169,106); ctx.lineTo(162,214); ctx.lineTo(98,214); ctx.closePath(); ctx.fill();
-    ctx.fillStyle='#e8c078'; ctx.beginPath(); ctx.ellipse(130,106,39,10,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='rgba(80,160,190,.7)'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.moveTo(88,78); ctx.lineTo(172,78); ctx.lineTo(163,214); ctx.lineTo(97,214); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle='#e8d0a0'; ctx.beginPath(); ctx.ellipse(130,218,44,10,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='rgba(255,240,210,.9)'; ctx.lineWidth=3; ctx.lineCap='round';
-    [[112,64],[130,58],[148,64]].forEach(function(p){ ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.bezierCurveTo(p[0]-8,p[1]-10,p[0]+8,p[1]-22,p[0],p[1]-34); ctx.stroke(); });
-  }
-  return new THREE.CanvasTexture(cv);
+/* ---------- reconciliation engine (deterministic) ---------- */
+function docFor(type){ // latest non-superseded doc of a type
+  const list = S.documents.filter(d=>d.type===type && d.status!=='superseded');
+  return list.sort((a,b)=>b.version-a.version)[0] || null;
 }
-
-function mkVPTex() {
-  var cv = document.createElement('canvas'); cv.width = cv.height = 200;
-  var ctx = cv.getContext('2d'); ctx.clearRect(0,0,200,200);
-  var grd = ctx.createRadialGradient(100,105,10,100,105,78);
-  grd.addColorStop(0,'rgba(255,220,60,.9)'); grd.addColorStop(1,'rgba(255,180,0,0)');
-  ctx.fillStyle=grd; ctx.beginPath(); ctx.ellipse(100,105,78,68,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(100,108,62,50,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#c8781a'; ctx.beginPath(); ctx.ellipse(100,128,52,26,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#e89030'; ctx.beginPath(); ctx.ellipse(100,122,52,22,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#4a2800'; ctx.beginPath(); ctx.ellipse(100,112,42,12,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#6a3800'; ctx.beginPath(); ctx.ellipse(100,110,38,10,0,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='#228800'; ctx.lineWidth=3; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(72,110); ctx.bezierCurveTo(82,106,92,114,108,108); ctx.stroke();
-  ctx.strokeStyle='#cc4400'; ctx.lineWidth=2.5;
-  ctx.beginPath(); ctx.moveTo(88,113); ctx.bezierCurveTo(100,108,112,114,126,110); ctx.stroke();
-  ctx.fillStyle='#e89030'; ctx.beginPath(); ctx.ellipse(100,100,52,24,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#f0a848'; ctx.beginPath(); ctx.ellipse(100,96,50,20,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#f8e8c0';
-  [[90,90],[104,87],[116,91],[98,94]].forEach(function(p){ ctx.beginPath(); ctx.ellipse(p[0],p[1],3,5,0.5,0,Math.PI*2); ctx.fill(); });
-  return new THREE.CanvasTexture(cv);
-}
-
-var OTEX = { dog: mkTex('dog'), barricade: mkTex('barricade'), chai: mkTex('chai') };
-var VPTEX = mkVPTex();
-
-// ════════════════════════════════════════
-//  GAME STATE
-// ════════════════════════════════════════
-var gState = 'idle';
-var score = 0, vpCount = 0, lives = 3, level = 1;
-var spd = C.ISPD, spawnT = 0, invT = 0;
-var gndOff = 0, nightBlend = 0;
-
-var ply = {
-  lane: 1, tx: 0, cx: 0, lf: 0,
-  hop: false, ht: 0, lt: 0
-};
-ply.cx = (1*C.LANE_W) - C.LANE_W; ply.tx = ply.cx; ply.lf = ply.cx;
-plyGroup.position.set(ply.cx, C.PLY_Y, 0);
-
-function laneX(i){ return i*C.LANE_W - C.LANE_W; } // 3 lanes: -LANE_W, 0, LANE_W
-
-var obstacles = [];
-
-// ════════════════════════════════════════
-//  SPAWN
-// ════════════════════════════════════════
-var OBS_TYPES = ['dog','barricade','chai'];
-
-function spawnRow() {
-  var type = OBS_TYPES[Math.floor(Math.random()*3)];
-  var lanes = [0,1,2];
-  // shuffle
-  lanes.sort(function(){ return Math.random()-.5; });
-  var nBlk = Math.random() < 0.3 ? 2 : 1;
-  var free = [0,1,2];
-  for(var i=0;i<nBlk;i++){
-    var pick = lanes[i];
-    free.splice(free.indexOf(pick),1);
-    spawnObs(type, pick, C.SPWN_Z);
-  }
-  if(Math.random() < C.VP_CHANCE && free.length > 0){
-    var vLane = free[Math.floor(Math.random()*free.length)];
-    spawnVP(vLane, C.SPWN_Z);
-  }
-}
-
-function spawnObs(type, lane, z) {
-  var g = new THREE.Group();
-  var tp = new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.055,C.TP_H,7), new THREE.MeshLambertMaterial({color:0x9a6840}));
-  tp.position.y = C.TP_H/2; tp.castShadow=true; g.add(tp);
-  var st = new THREE.Mesh(new THREE.PlaneGeometry(C.STKSZ,C.STKSZ), new THREE.MeshBasicMaterial({map:OTEX[type],transparent:true,side:THREE.DoubleSide,alphaTest:0.04,depthWrite:false}));
-  st.position.y = C.TP_H + C.STKSZ*0.5 - 0.05; g.add(st);
-  var sd = new THREE.Mesh(new THREE.CircleGeometry(0.38,12), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.18}));
-  sd.rotation.x=-Math.PI/2; sd.position.y=0.01; g.add(sd);
-  g.position.set(laneX(lane), 0, z);
-  g._sticker = st; g._isObs = true; g._isColl = false;
-  scene.add(g); obstacles.push(g);
-}
-
-function spawnVP(lane, z) {
-  var g = new THREE.Group();
-  var tp = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,1.4,7), new THREE.MeshLambertMaterial({color:0x9a6840}));
-  tp.position.y=0.7; g.add(tp);
-  var st = new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2), new THREE.MeshBasicMaterial({map:VPTEX,transparent:true,side:THREE.DoubleSide,alphaTest:0.04,depthWrite:false}));
-  st.position.y=2.1; g.add(st);
-  g.position.set(laneX(lane), 0, z);
-  g._sticker = st; g._bob = Math.random()*Math.PI*2;
-  g._isObs = false; g._isColl = true;
-  scene.add(g); obstacles.push(g);
-}
-
-// ════════════════════════════════════════
-//  COLLISION
-// ════════════════════════════════════════
-function checkCol() {
-  var pz = plyGroup.position.z, px = plyGroup.position.x;
-  for(var i=obstacles.length-1; i>=0; i--) {
-    var o = obstacles[i];
-    var dz = o.position.z - pz;
-    var dx = o.position.x - px;
-    if(Math.abs(dz)<1.1 && Math.abs(dx)<C.LANE_W*0.44) {
-      if(o._isColl){ collectVP(o,i); return; }
-      else if(o._isObs && invT<=0){ doHit(); return; }
-    }
-  }
-}
-
-function collectVP(o, i) {
-  vpCount++; score += 20;
-  document.getElementById('vpn').textContent = vpCount;
-  showCPop('+1 🫓');
-  showPopup('VADA PAV! 🫓');
-  scene.remove(o); obstacles.splice(i,1);
-}
-
-function showCPop(txt) {
-  var d = document.createElement('div'); d.className='vpop'; d.textContent=txt;
-  d.style.left = (25+Math.random()*50)+'%';
-  d.style.top  = (38+Math.random()*22)+'%';
-  document.getElementById('hud').appendChild(d);
-  setTimeout(function(){ d.remove(); }, 900);
-}
-
-function doHit() {
-  lives--; invT = C.INV_T; updLives(); flashPlayer();
-  if(lives<=0) doGameOver();
-}
-
-// ════════════════════════════════════════
-//  INPUT
-// ════════════════════════════════════════
-var keys = {};
-window.addEventListener('keydown', function(e){
-  if(keys[e.code]) return; keys[e.code]=true;
-  if(gState!=='playing') return;
-  if(e.code==='ArrowLeft'||e.code==='KeyA') moveLane(-1);
-  else if(e.code==='ArrowRight'||e.code==='KeyD') moveLane(1);
-  else if(e.code==='ArrowUp'||e.code==='KeyW') doHop();
-});
-window.addEventListener('keyup', function(e){ keys[e.code]=false; });
-
-document.getElementById('cbl').addEventListener('click', function(){ if(gState==='playing') moveLane(-1); });
-document.getElementById('cbr').addEventListener('click', function(){ if(gState==='playing') moveLane(1); });
-document.getElementById('cbf').addEventListener('click', function(){ if(gState==='playing') doHop(); });
-
-function moveLane(d) {
-  var n = Math.max(0, Math.min(C.NUM_LANES-1, ply.lane+d));
-  if(n===ply.lane) return;
-  ply.lf=ply.cx; ply.lane=n; ply.tx=laneX(n); ply.lt=0; doHop();
-}
-function doHop() { if(ply.hop) return; ply.hop=true; ply.ht=0; }
-
-// ════════════════════════════════════════
-//  UI HELPERS
-// ════════════════════════════════════════
-function updLives() {
-  ['lh1','lh2','lh3'].forEach(function(id,i){
-    document.getElementById(id).classList.toggle('lost', i>=lives);
+function anyDoc(type){ return S.documents.filter(d=>d.type===type).sort((a,b)=>b.version-a.version)[0]||null; }
+function reconcile(instId){
+  const inst = INSTITUTIONS.find(i=>i.id===instId);
+  return inst.requirements.map(r=>{
+    if(r.na) return {req:r, status:'na', label:'Not applicable', reason:'This conditional requirement does not apply to the current scenario (death did not occur within three policy years).'};
+    const current = docFor(r.doc);
+    const submittedVer = S.documents.find(d=>d.type===r.doc && (d.submittedTo||[]).includes(instId));
+    if(r.clarify && current && current.status==='needs-review')
+      return {req:r, status:'clarify', label:'Needs clarification', reason:'The source evidence is unclear, '+ (current.changes) +'. Confirm the capacity (nominee or legal heir) before replying.', doc:current};
+    if(!current && !submittedVer)
+      return {req:r, status:'missing', label:'Missing', reason:'No reviewed document of this type exists yet in the vault. Prepare or upload it.'};
+    if(submittedVer && submittedVer.status==='superseded')
+      return {req:r, status:'outdated', label:'Outdated, corrected version available', reason:'The copy already submitted ('+submittedVer.id+') has since been corrected ('+(current?current.id:'new version')+'). Review the correction before re-submitting.', doc:current};
+    if(submittedVer)
+      return {req:r, status:'supplied', label:'Already supplied', reason:'This exact reviewed document was included in an earlier submission to '+inst.name+' on '+fmt('2026-11-15')+'. Confirm the acknowledgement before sending again.', doc:submittedVer};
+    if(current && current.status==='reviewed')
+      return {req:r, status:'ready', label:'Ready to include', reason:'A reviewed document ('+current.id+') matches this request and is ready to reference, including for other institutions that need it.', doc:current};
+    return {req:r, status:'missing', label:'Missing', reason:'No reviewed document available.'};
   });
 }
-
-var flashIv = null;
-function flashPlayer() {
-  var v = true;
-  if(flashIv) clearInterval(flashIv);
-  flashIv = setInterval(function(){ plyGroup.visible = v = !v; }, 110);
-  setTimeout(function(){ clearInterval(flashIv); plyGroup.visible=true; }, C.INV_T*1000);
+const COUNTS = () => {
+  let supplied=0,missing=0,clarify=0,ready=0,outdated=0,responsesReady=0;
+  INSTITUTIONS.forEach(i=>reconcile(i.id).forEach(x=>{
+    if(x.status==='supplied')supplied++; else if(x.status==='missing')missing++;
+    else if(x.status==='clarify')clarify++; else if(x.status==='ready')ready++; else if(x.status==='outdated')outdated++;
+  }));
+  responsesReady = S.responses.filter(r=>!r.stale).length;
+  return {supplied,missing,clarify,ready,outdated,responsesReady, claims:INSTITUTIONS.length};
+};
+function progress(){
+  let done=0,total=0;
+  INSTITUTIONS.forEach(i=>reconcile(i.id).forEach(x=>{ if(x.status==='na')return; total++; if(x.status==='supplied'||x.status==='ready')done++; }));
+  return total? Math.round(done/total*100):0;
 }
 
-var popTO = null;
-function showPopup(t) {
-  var el = document.getElementById('popup'); el.textContent=t; el.style.opacity='1';
-  if(popTO) clearTimeout(popTO);
-  popTO = setTimeout(function(){ el.style.opacity='0'; }, 1100);
+/* ---------- status pill helper ---------- */
+const PILL = {
+  supplied:['s-ok','✓'], ready:['s-ready','↗'], missing:['s-miss','✕'],
+  clarify:['s-warn','?'], outdated:['s-old','↻'], na:['s-na','–']
+};
+const pill = x => `<span class="status ${PILL[x.status][0]}">${PILL[x.status][1]} ${x.label}</span>`;
+
+/* ============================================================
+   NAVIGATION + RENDER
+   ============================================================ */
+const NAV = [
+  ['grp_main', [['overview','nav_overview','M3 12l9-9 9 9M5 10v10h14V10']]],
+  ['grp_work', [
+    ['claims','nav_claims','M4 5h16M4 12h16M4 19h10'],
+    ['vault','nav_vault','M5 4h14v16H5zM9 4v16'],
+    ['recon','nav_recon','M20 6L9 17l-5-5'],
+    ['notices','nav_notices','M4 4h16v12H5l-1 4z'],
+    ['response','nav_response','M4 4h16v16H4zM8 9h8M8 13h5'],
+    ['timeline','nav_timeline','M12 3v18M6 8l6-5 6 5'],
+  ]],
+  ['grp_help', [
+    ['resources','nav_resources','M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z'],
+    ['tutorial','nav_tutorial','M5 3l14 9-14 9z'],
+    ['settings','nav_settings','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  ]]
+];
+let VIEW='overview';
+function renderNav(){
+  const c = COUNTS();
+  const badge = {notices: S.notices.filter(n=>!n.read).length, recon: c.missing+c.clarify+c.outdated};
+  let h='';
+  NAV.forEach(([grp,items])=>{
+    h+=`<div class="navsep">${t(grp)}</div>`;
+    items.forEach(([id,lbl,path])=>{
+      const b = badge[id]? `<span class="badge">${badge[id]}</span>`:'';
+      h+=`<button class="navitem ${VIEW===id?'on':''}" data-nav="${id}" onclick="go('${id}')">
+        <svg class="icon" viewBox="0 0 24 24"><path d="${path}"/></svg><span>${t(lbl)}</span>${b}</button>`;
+    });
+  });
+  document.getElementById('sidebar').innerHTML=h;
+}
+function go(v){ VIEW=v; document.querySelector('.sidebar').classList.remove('open'); render(); document.getElementById('content').focus(); }
+function render(){
+  renderNav();
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.getAttribute('data-i')));
+  const p=progress(); document.getElementById('progBar').style.width=p+'%'; document.getElementById('progPct').textContent=p+'%';
+  const R = ({overview:vOverview,claims:vClaims,vault:vVault,recon:vRecon,notices:vNotices,response:vResponse,timeline:vTimeline,resources:vResources,tutorial:vTutorial,settings:vSettings})[VIEW]||vOverview;
+  document.getElementById('content').innerHTML = R();
 }
 
-// ════════════════════════════════════════
-//  DAY / NIGHT CYCLE
-// ════════════════════════════════════════
-function updDayNight(dt) {
-  var cyc = C.DAY_PTS + C.NIGHT_PTS;
-  var phase = (score % cyc) / cyc;
-  var tgt = phase > (C.DAY_PTS/cyc) ? 1.0 : 0.0;
-  nightBlend += (tgt - nightBlend) * dt * 0.35;
-  nightBlend = Math.max(0, Math.min(1, nightBlend));
-  var nb = nightBlend;
-
-  skyMat.uniforms.blend.value = nb;
-  scene.fog.color.lerpColors(new THREE.Color(0xffe4b0), new THREE.Color(0x030610), nb);
-
-  ambL.intensity = 1.0 - nb*0.78;
-  ambL.color.lerpColors(new THREE.Color(0xfff4e0), new THREE.Color(0x181830), nb);
-  sunL.intensity  = (1-nb)*2.0;
-  moonL.intensity = nb*1.3;
-
-  document.getElementById('night').style.background = 'rgba(5,10,45,'+(nb*0.42)+')';
-  document.getElementById('ticon').textContent = nb>0.5 ? '🌙' : '☀️';
-  document.getElementById('timelbl').textContent = nb>0.5 ? 'NIGHT' : 'DAY';
-
-  headlight.intensity = nb * 1.8;
-
-  var lei = nb*0.95 + 0.05;
-  lampBulbs.forEach(function(m){ m.emissiveIntensity=lei; });
-  var wei = nb*0.75;
-  windowMats.forEach(function(m){ m.emissiveIntensity=wei; });
+/* ---------- OVERVIEW ---------- */
+function nextAction(){
+  const c=COUNTS();
+  if(c.outdated) return ['Review the corrected death certificate before preparing your SBI response','A document you already sent has been corrected, your earlier reply may now be outdated.','recon'];
+  if(c.missing) return ['Prepare the missing signed claim application','SBI and LIC each still need a signed claim form. Start the one for SBI.','notices'];
+  if(c.clarify) return ['Clarify the capacity in which you are claiming','SBI needs to know whether you claim as the registered nominee or a legal heir.','recon'];
+  return ['Generate your institution responses','Everything needed is in order, prepare the replies for review.','response'];
+}
+function vOverview(){
+  const c=COUNTS(); const [nt,nb,nv]=nextAction();
+  const stat=(n,l,cls,icon,go)=>`<div class="stat ${cls}" onclick="go('${go}')"><div class="n">${n}</div><div class="l"><span>${icon}</span>${l}</div></div>`;
+  let claims='';
+  INSTITUTIONS.forEach(i=>{
+    const rec=reconcile(i.id); const pend=rec.filter(r=>['missing','clarify','outdated'].includes(r.status)).length;
+    const pr=Math.round(rec.filter(r=>r.status!=='na'&&['supplied','ready'].includes(r.status)).length/rec.filter(r=>r.status!=='na').length*100);
+    claims+=`<div class="claimcard" data-tour="claimcard-${i.id}">
+      <div class="ch"><div><div class="cn">${i.name}</div><div class="meta">${i.asset} · ${i.route}</div></div>
+      <span class="chip">${pend?pend+' pending':'all clear'}</span></div>
+      <div class="between" style="margin-top:14px"><div class="progbar" style="flex:1"><i style="width:${pr}%"></i></div><span class="mut" style="font-size:13px;min-width:38px;text-align:right">${pr}%</span></div>
+      <div class="between" style="margin-top:12px">
+        <span class="mut" style="font-size:13px">Next: ${rec.find(r=>r.status==='missing')?.req.label || (rec.find(r=>r.status==='outdated')?'review corrected evidence':(rec.find(r=>r.status==='clarify')?'clarify capacity to claim':'prepare response'))}</span>
+        <button class="btn btn-ghost btn-sm" onclick="openRecon('${i.id}')">View claim</button></div></div>`;
+  });
+  let feed = S.timeline.slice().reverse().slice(0,5).map(e=>`<div class="tev ${e.kind==='sim'?'sim':''}"><div class="td"></div><div class="tt">${e.title}</div><div class="tm">${fmt(e.at)} · ${e.kind==='sim'?'simulated event':'recorded'}</div></div>`).join('');
+  return `<div class="phead"><h1>Your claim overview</h1><p>Rao family · demonstration case. Figures and statuses are fictional.</p></div>
+  <div class="cards6" data-tour="stats">
+    ${stat(c.claims,'Active claims','','📁','claims')}
+    ${stat(c.supplied,'Already supplied','ok','✓','recon')}
+    ${stat(c.missing,'Missing documents','err','✕','recon')}
+    ${stat(c.clarify,'Need clarification','warn','?','recon')}
+    ${stat(c.ready,'Ready to include','','↗','vault')}
+    ${stat(c.responsesReady,'Responses ready','ok','✉','response')}
+  </div>
+  <div class="panel hl" data-tour="next"><div class="sectitle">${t('next_title')}</div>
+    <div class="between wrap"><div><div style="font-weight:700;color:var(--navy);font-size:16px">${nt}</div><div class="mut" style="margin-top:3px">${nb}</div></div>
+    <button class="btn btn-primary" onclick="go('${nv}')">Take me there →</button></div></div>
+  <div class="sectitle">Claims overview</div>${claims}
+  <div class="panel"><div class="sectitle">Recent activity</div><div class="timeline">${feed}</div></div>`;
 }
 
-// ════════════════════════════════════════
-//  LEVEL
-// ════════════════════════════════════════
-function updLevel() {
-  var nl = Math.floor(score/C.LVL_PTS)+1;
-  if(nl>level){ level=nl; document.getElementById('lvln').textContent=level; showPopup('LEVEL '+level+'! 🎉'); }
+/* ---------- MY CLAIMS ---------- */
+function vClaims(){
+  let h=`<div class="phead"><h1>My claims</h1><p>Each institution has its own requirements, drawn from official sources.</p></div>`;
+  INSTITUTIONS.forEach(i=>{
+    const rec=reconcile(i.id);
+    h+=`<div class="claimcard"><div class="ch"><div><div class="cn">${i.name}</div><div class="meta">${i.asset} · ${i.route}</div>
+      <div class="mut" style="font-size:12.5px;margin-top:6px">Policy pack <code>${i.version}</code> · reviewed ${fmt(i.reviewed)} · <a href="${i.link}" target="_blank" rel="noopener">official source ↗</a></div></div>
+      <button class="btn btn-ghost btn-sm" onclick="openRecon('${i.id}')">Reconcile →</button></div>`;
+    rec.forEach(r=>{ h+=`<div class="reqrow"><div style="flex:1"><div class="rl">${r.req.label}</div><div class="rr">${r.reason}</div></div>${pill(r)}</div>`; });
+    h+=`</div>`;
+  });
+  return h;
 }
 
-// ════════════════════════════════════════
-//  GAME STATE CONTROL
-// ════════════════════════════════════════
-function startGame() {
-  score=0; vpCount=0; lives=3; level=1; spd=C.ISPD;
-  spawnT=0; invT=0; gndOff=0; nightBlend=0;
+/* ---------- DOCUMENT VAULT ---------- */
+let vaultQ='';
+function vVault(){
+  const docs=S.documents.filter(d=>{
+    if(!vaultQ) return true; const n=(DOC[d.type].name+' '+DOC[d.type].person).toLowerCase(); return n.includes(vaultQ.toLowerCase());
+  });
+  const row=d=>{
+    const meta=DOC[d.type]; const st={reviewed:['s-ok','Reviewed'],'needs-review':['s-warn','Needs review'],superseded:['s-na','Superseded']}[d.status];
+    const sub=(d.submittedTo||[]).map(x=>INSTITUTIONS.find(i=>i.id===x).name.split(' ')[0]).join(', ')||', ';
+    return `<tr><td><div style="font-weight:600;color:var(--navy)">${meta.name}</div><div class="mut" style="font-size:12px">${meta.person} · ${d.id}</div></td>
+      <td><span class="chip">v${d.version}</span></td>
+      <td><span class="status ${st[0]}">${st[1]}</span></td>
+      <td>${fmt(d.added)}</td><td>${sub}</td>
+      <td>${d.type==='death'&&d.status==='reviewed'&&!S.extractShown?`<button class="btn btn-ghost btn-sm" onclick="go('recon');openExtract()">Extract fields</button>`:`<button class="btn btn-ghost btn-sm" onclick="showDoc('${d.id}')">View</button>`}</td></tr>`;
+  };
+  return `<div class="phead"><h1>Document Vault</h1><p>Every piece of evidence, its versions, and where it has been submitted. The public demo holds only fictional documents.</p></div>
+  <div class="note">🔒 This demonstration does not accept real identity or financial documents. Samples below are synthetic.</div>
+  <div class="toolbar" style="margin-top:16px"><input class="in" style="max-width:320px" placeholder="Search documents or people…" value="${vaultQ}" oninput="vaultQ=this.value;render()"></div>
+  <div class="panel" style="padding:6px 6px"><table class="tbl"><thead><tr><th>Document</th><th>Version</th><th>Status</th><th>Added</th><th>Submitted to</th><th></th></tr></thead>
+  <tbody>${docs.map(row).join('')}</tbody></table></div>
+  <div class="note amber">↻ <b>Version history matters.</b> The death certificate exists as v1 (sent to SBI) and a corrected v2. Haqdaar keeps both and re-checks every claim against the current version, see Evidence Reconciliation.</div>`;
+}
+function showDoc(id){ const d=S.documents.find(x=>x.id===id); toast('Opened '+DOC[d.type].name+' ('+d.id+'), synthetic sample'); }
 
-  obstacles.forEach(function(o){ scene.remove(o); }); obstacles=[];
-
-  ply.lane=1; ply.cx=laneX(1); ply.tx=laneX(1); ply.lf=laneX(1);
-  ply.hop=false; ply.ht=0;
-  plyGroup.position.set(ply.cx, C.PLY_Y, 0);
-  plyGroup.rotation.set(0,0,0);
-  plyGroup.visible=true;
-
-  document.getElementById('lvln').textContent='1';
-  document.getElementById('vpn').textContent='0';
-  document.getElementById('scoreval').textContent='0';
-  updLives();
-
-  document.getElementById('sstart').classList.add('hidden');
-  document.getElementById('sgover').classList.add('hidden');
-  gState='playing';
+/* ---------- EVIDENCE RECONCILIATION (centerpiece) ---------- */
+let reconInst='sbi';
+function openRecon(id){ reconInst=id; go('recon'); }
+function vRecon(){
+  const inst=INSTITUTIONS.find(i=>i.id===reconInst); const rec=reconcile(inst.id);
+  const tabs=INSTITUTIONS.map(i=>`<button class="btn ${i.id===reconInst?'btn-navy':'btn-ghost'} btn-sm" onclick="reconInst='${i.id}';render()">${i.name.split(' ')[0]}${i.id==='lic'?' (LIC)':''}</button>`).join('');
+  let rows=rec.map(r=>`<div class="reqrow" data-tour="req-${r.req.id}">
+      <div style="flex:1"><div class="rl">${r.req.label}</div><div class="rr">${r.reason}</div>
+      ${r.doc?`<div class="mut" style="font-size:12px;margin-top:6px">Evidence: ${r.doc.id} · ${r.doc.changes}</div>`:''}</div>${pill(r)}</div>`).join('');
+  const dc=anyDoc('death');
+  const correctBtn = dc && dc.version<2 ? `<button class="btn btn-primary btn-sm" onclick="correctDeath()">↻ Apply corrected death certificate</button>` :
+    `<span class="chip" style="background:var(--ok-bg);color:var(--ok)">✓ Death certificate corrected to v2</span>`;
+  return `<div class="phead"><h1>Evidence Reconciliation</h1><p>For each institution request, Haqdaar shows the status and the reason behind it, reconciled against what you have and what you already sent.</p></div>
+  <div class="toolbar">${tabs}</div>
+  <div class="panel"><div class="between wrap"><div><div style="font-weight:700;color:var(--navy);font-size:16px">${inst.name}</div>
+    <div class="mut" style="font-size:13px">${inst.route} · policy <code>${inst.version}</code> · <a href="${inst.link}" target="_blank" rel="noopener">source ↗</a></div></div>
+    <div class="flex wrap">${correctBtn}<button class="btn btn-primary btn-sm" onclick="buildResponse('${inst.id}')">Prepare response →</button></div></div>
+    <div class="divider"></div>${rows}</div>
+  <div class="note">Deterministic, explainable logic, the same inputs always produce the same statuses. No document is ever assumed accepted just because it was sent.</div>
+  <div id="extractAnchor"></div>`;
+}
+/* OCR extraction panel (simulated Textract, honestly labelled) */
+function openExtract(){ setTimeout(()=>{ const a=document.getElementById('extractAnchor'); if(a){ a.innerHTML=extractPanel(); a.scrollIntoView({behavior:'smooth'});}},60); S.extractShown=true; }
+function extractPanel(){
+  const d=docFor('death'); const f=d.extracted;
+  const rows=Object.entries(f).map(([k,[v,c]])=>{
+    const cls=c<0.75?'s-warn':c<0.9?'s-ready':'s-ok'; const lab=c<0.75?'review':Math.round(c*100)+'%';
+    return `<div class="fieldrow"><span>${k}</span><span class="flex"><b style="color:var(--navy)">${v}</b><span class="conf ${cls}">${lab}</span></span></div>`;
+  }).join('');
+  return `<div class="panel" style="margin-top:20px"><div class="between"><div class="sectitle" style="margin:0">Document extraction, ${DOC.death.name} (${d.id})</div>
+    <span class="status s-warn">⚠ Sample extraction · Amazon Textract not yet live</span></div>
+    <div class="ocrbox" style="margin-top:14px">
+      <div class="ocrdoc"><div style="font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Original (synthetic)</div>
+        <div style="font-family:Georgia,serif;color:#334155;line-height:1.7"><b>MUNICIPAL CORPORATION</b><br>Certificate of Death<br>,,,,,,, <br>Name: <u>Mira Rao</u><br>Date of death: 03 Nov 2026<br>Reg. no: MH-2026-00482<br><i>(fictional sample image)</i></div></div>
+      <div><div style="font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Extracted fields (for your review)</div>${rows}
+        <div class="note" style="margin-top:14px">Low-confidence fields are flagged for you to confirm. Haqdaar never silently fills a missing field. When the AWS adapter is live, this panel shows real Amazon Textract output with the same review step.</div>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="toast('Fields confirmed and added to the Document Vault')">Confirm fields</button></div></div></div>`;
+}
+/* document correction → versioning → stale detection */
+function correctDeath(){
+  const v1=S.documents.find(d=>d.type==='death'&&d.version===1);
+  if(!v1||v1.status==='superseded'){ toast('Death certificate already corrected to v2'); return; }
+  v1.status='superseded'; v1.supersededBy='death-v2';
+  S.documents.push({id:'death-v2',type:'death',version:2,status:'reviewed',added:todayISO,submittedTo:[],
+    changes:'Name spelling corrected to "Mira Rao"; registrar seal re-read',supersedes:'death-v1',
+    extracted:{'Name of deceased':['Mira Rao',0.97],'Date of death':['03 Nov 2026',0.95],'Registration no.':['MH-2026-00482',0.9]}});
+  S.responses.forEach(r=>{ if(r.basedOn && r.basedOn.death && r.basedOn.death<2){ r.stale=true; r.staleReason='Built on death certificate v1, which has since been corrected to v2.'; } });
+  S.extractShown=false;
+  S.timeline.push({at:todayISO,title:'Death certificate corrected to v2, affected claims re-checked, prior drafts marked outdated',kind:'real'});
+  toast('Correction applied. The copy SBI holds is now outdated; any reply built on v1 is flagged stale.');
+  render();
 }
 
-function doGameOver() {
-  gState='dead';
-  document.getElementById('fs1').textContent=Math.floor(score);
-  document.getElementById('fs2').textContent=vpCount;
-  document.getElementById('fs3').textContent=level;
-  setTimeout(function(){ document.getElementById('sgover').classList.remove('hidden'); }, 900);
+/* ---------- INSTITUTION NOTICES ---------- */
+function vNotices(){
+  S.notices.forEach(n=>n.read=true);
+  let h=`<div class="phead"><h1>Institution Notices</h1><p>Requests received from institutions. The engine handles each one on its own, it is not hard-wired to a single letter.</p></div>`;
+  S.notices.forEach(n=>{
+    const inst=INSTITUTIONS.find(i=>i.id===n.inst); const rec=reconcile(inst.id).filter(r=>n.requested.includes(r.req.id));
+    const chips=rec.map(r=>pill(r)).join(' ');
+    h+=`<div class="panel"><div class="between wrap"><div><div style="font-weight:700;color:var(--navy);font-size:16px">${inst.name}</div>
+      <div class="mut" style="font-size:12.5px">Ref ${n.ref} · received ${fmt(n.received)}</div></div><button class="btn btn-primary btn-sm" onclick="buildResponse('${inst.id}')">Prepare response →</button></div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin:14px 0;color:var(--ink);font-size:14px">${n.body}</div>
+      <div class="sectitle">Requested items, reconciled</div>${rec.map(r=>`<div class="reqrow"><div style="flex:1"><div class="rl">${r.req.label}</div><div class="rr">${r.reason}</div></div>${pill(r)}</div>`).join('')}</div>`;
+  });
+  return h;
 }
 
-document.getElementById('startbtn').addEventListener('click', startGame);
-document.getElementById('restartbtn').addEventListener('click', startGame);
+/* ---------- RESPONSE BUILDER ---------- */
+let activeResp=null;
+function buildResponse(instId,nav=true){
+  const inst=INSTITUTIONS.find(i=>i.id===instId); const rec=reconcile(instId);
+  const supplied=rec.filter(r=>r.status==='supplied'), ready=rec.filter(r=>r.status==='ready'),
+        missing=rec.filter(r=>r.status==='missing'), clar=rec.filter(r=>r.status==='clarify'), old=rec.filter(r=>r.status==='outdated');
+  const L=[];
+  L.push(`To: ${inst.name}`); L.push(`Subject: Response, deceased claim, Rao family (${inst.version})`); L.push('');
+  L.push(`Dear Sir/Madam,`); L.push('');
+  L.push(`With reference to your notice regarding the above claim, we respond as follows.`); L.push('');
+  if(supplied.length){ L.push(`Already submitted earlier (please confirm from your records):`); supplied.forEach(r=>L.push(`  • ${r.req.label}`)); L.push(''); }
+  if(ready.length){ L.push(`Enclosed with this response:`); ready.forEach(r=>L.push(`  • ${r.req.label}`)); L.push(''); }
+  if(old.length){ L.push(`Corrected version provided (supersedes the earlier copy on record):`); old.forEach(r=>L.push(`  • ${r.req.label}`)); L.push(''); }
+  if(missing.length){ L.push(`Being arranged and will follow shortly:`); missing.forEach(r=>L.push(`  • ${r.req.label}`)); L.push(''); }
+  if(clar.length){ L.push(`Clarification:`); clar.forEach(r=>L.push(`  • ${r.req.label}, we are confirming this and will revert.`)); L.push(''); }
+  L.push(`We request your confirmation of the documents already on record so that duplicates are avoided.`); L.push('');
+  L.push(`Yours faithfully,`); L.push(`Tara Rao (claimant)`);
+  const resp={id:UID(), inst:instId, instName:inst.name, body:L.join('\n'), created:new Date().toISOString(),
+    basedOn:{death:(docFor('death')||{version:0}).version}, stale:false, version:(S.responses.filter(r=>r.inst===instId).length+1)};
+  S.responses.unshift(resp); activeResp=resp.id;
+  S.timeline.push({at:todayISO,title:`Draft response prepared for ${inst.name}`,kind:'real'});
+  if(nav===false) return resp.id;
+  go('response');
+}
+function vResponse(){
+  if(!S.responses.length) return `<div class="phead"><h1>Response Builder</h1><p>Generate a targeted draft that answers exactly what an institution asked.</p></div>
+    <div class="panel" style="text-align:center;padding:40px"><div class="mut" style="margin-bottom:16px">No drafts yet. Prepare one from a claim or a notice.</div>
+    <div class="flex" style="justify-content:center;gap:10px">${INSTITUTIONS.map(i=>`<button class="btn btn-primary btn-sm" onclick="buildResponse('${i.id}')">Draft for ${i.name.split(' ')[0]}</button>`).join('')}</div></div>`;
+  const r=S.responses.find(x=>x.id===activeResp)||S.responses[0];
+  const list=S.responses.map(x=>`<button class="btn ${x.id===r.id?'btn-navy':'btn-ghost'} btn-sm" onclick="activeResp='${x.id}';render()">${x.instName.split(' ')[0]} v${x.version}${x.stale?' ⚠':''}</button>`).join(' ');
+  return `<div class="phead"><h1>Response Builder</h1><p>Every draft is editable and for your review. Haqdaar never sends anything to an institution.</p></div>
+  <div class="toolbar">${list}<button class="btn btn-ghost btn-sm" onclick="buildResponse('${r.inst}')">↻ Regenerate</button></div>
+  ${r.stale?`<div class="note amber">⚠ <b>This draft is outdated.</b> ${r.staleReason||'Underlying evidence changed since it was written.'} Regenerate before sending.</div>`:''}
+  <div class="panel"><div class="between" style="margin-bottom:10px"><div class="sectitle" style="margin:0">Draft to ${r.instName} · v${r.version}</div>
+    <span class="chip">Editable draft · not sent</span></div>
+    <textarea class="in" id="respText">${r.body}</textarea>
+    <div class="toolbar" style="margin-top:14px">
+      <button class="btn btn-primary btn-sm" onclick="copyResp()">Copy response</button>
+      <button class="btn btn-ghost btn-sm" onclick="downloadResp()">Download .txt</button>
+      <button class="btn btn-ghost btn-sm" onclick="recordSubmission('${r.inst}')">Record simulated submission</button>
+    </div></div>`;
+}
+function copyResp(){ const txt=document.getElementById('respText').value;
+  try{ navigator.clipboard.writeText(txt).then(()=>toast('Response copied to clipboard')).catch(()=>fallbackCopy()); }
+  catch(e){ fallbackCopy(); } }
+function fallbackCopy(){ const ta=document.getElementById('respText'); ta.focus(); ta.select(); try{document.execCommand('copy');toast('Response copied to clipboard');}catch(e){toast('Select the text and press Ctrl/Cmd+C');} }
+function downloadResp(){ const b=new Blob([document.getElementById('respText').value],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='haqdaar-response.txt'; a.click(); toast('Draft downloaded'); }
+function recordSubmission(inst){ const i=INSTITUTIONS.find(x=>x.id===inst); S.timeline.push({at:todayISO,title:`Simulated submission + acknowledgement recorded for ${i.name}`,kind:'sim'}); toast('Simulated submission recorded, no real institution was contacted'); render(); }
 
-// ════════════════════════════════════════
-//  MAIN LOOP
-// ════════════════════════════════════════
-var lastCmb = 0, lastTime = performance.now();
-var CMBS = ['JUGAAD! 🔧','SAHI HAI! 👌','TEZI SE! 🚀','ARREY WAAH! ✨','BINDAAS! 🎉','EK NUMBER! 🤙','FULL SPEED! 💨'];
-
-function update(dt) {
-  // Speed ramp
-  spd = Math.min(C.MAXSPD, spd + C.SINC*spd);
-  score += spd * dt * 0.5;
-  document.getElementById('scoreval').textContent = Math.floor(score);
-
-  // Ground scroll
-  gndOff += spd * dt * 0.038;
-  groundMesh.material.map.offset.y = gndOff;
-
-  // Spawn
-  spawnT -= dt;
-  if(spawnT <= 0){
-    spawnRow();
-    spawnT = Math.max(C.MIN_GAP, C.SPWN_I - (spd-C.ISPD)*0.038);
-  }
-
-  // Move obstacles
-  for(var i=obstacles.length-1; i>=0; i--){
-    var o = obstacles[i];
-    o.position.z += spd * dt;
-    // Billboard
-    if(o._sticker) o._sticker.lookAt(camera.position);
-    // VP bob + spin
-    if(o._isColl){
-      o.position.y = Math.sin(Date.now()*0.003 + o._bob) * 0.18;
-      o._sticker.rotation.y += dt * 1.6;
-    }
-    // Despawn
-    if(o.position.z > C.DESP_Z){ scene.remove(o); obstacles.splice(i,1); }
-  }
-
-  // Player lane lerp
-  ply.lt += dt;
-  var t = Math.min(ply.lt/C.LANE_T, 1);
-  var et = t<0.5 ? 2*t*t : -1+(4-2*t)*t;
-  ply.cx = ply.lf + (ply.tx - ply.lf) * et;
-
-  // Hop
-  var hy = 0;
-  if(ply.hop){
-    ply.ht += dt;
-    var ht = Math.min(ply.ht/C.HOP_DUR, 1);
-    hy = C.HOP_H * Math.sin(ht*Math.PI);
-    if(ply.ht >= C.HOP_DUR){ ply.hop=false; ply.ht=0; }
-  }
-
-  plyGroup.position.set(ply.cx, C.PLY_Y+hy, 0);
-  // Tilt on lane change
-  var tiltTarget = (ply.tx - ply.cx) * 0.16;
-  plyGroup.rotation.z += (tiltTarget - plyGroup.rotation.z) * 0.2;
-  // Forward bob
-  plyGroup.rotation.x = Math.sin(Date.now()*0.004) * 0.022;
-
-  if(invT > 0) invT -= dt;
-
-  checkCol();
-  updDayNight(dt);
-  updLevel();
-
-  // Speed lines
-  document.getElementById('spd').style.opacity = Math.max(0,(spd-14)/10)*0.5;
-
-  // Camera follow
-  var cx = ply.cx*0.28, ch = C.CAM_H, cbk = C.CAM_BK;
-  camera.position.x += (cx - camera.position.x)*0.07;
-  camera.position.y += (ch - camera.position.y)*0.07;
-  camera.position.z += (cbk - camera.position.z)*0.07;
-  camera.lookAt(ply.cx*0.18, C.CAM_LY, C.CAM_LZ);
-
-  // Combo
-  if(score - lastCmb > 165 + Math.random()*80){
-    lastCmb = score;
-    showPopup(CMBS[Math.floor(Math.random()*CMBS.length)]);
-  }
+/* ---------- TIMELINE ---------- */
+function vTimeline(){
+  const ev=S.timeline.slice().sort((a,b)=>new Date(a.at)-new Date(b.at)).reverse();
+  return `<div class="phead"><h1>Claim Timeline</h1><p>Every meaningful event. Simulated institutional events are marked distinctly from recorded actions.</p></div>
+  <div class="panel"><div class="timeline">${ev.map(e=>`<div class="tev ${e.kind==='sim'?'sim':''}"><div class="td"></div><div class="tt">${e.title}</div><div class="tm">${fmt(e.at)} · ${e.kind==='sim'?'<span style="color:var(--warn)">simulated institutional event</span>':'recorded action'}</div></div>`).join('')}</div></div>`;
 }
 
-function animate() {
-  requestAnimationFrame(animate);
-  var now = performance.now();
-  var dt  = Math.min((now - lastTime)/1000, 0.05);
-  lastTime = now;
-  if(gState==='playing') update(dt);
-  renderer.render(scene, camera);
+/* ---------- RESOURCES ---------- */
+function vResources(){
+  return `<div class="phead"><h1>Official Resources</h1><p>Every requirement in Haqdaar links to its official source. Always verify against the institution before acting.</p></div>
+  ${INSTITUTIONS.map(i=>`<div class="panel"><div style="font-weight:700;color:var(--navy);font-size:16px">${i.name}</div>
+    <div class="mut" style="font-size:13px;margin:4px 0 10px">${i.policy} · pack <code>${i.version}</code> · reviewed ${fmt(i.reviewed)}</div>
+    <div class="flex wrap"><a class="btn btn-ghost btn-sm" href="${i.link}" target="_blank" rel="noopener">Primary source ↗</a>${i.link2?`<a class="btn btn-ghost btn-sm" href="${i.link2}" target="_blank" rel="noopener">RBI direction ↗</a>`:''}</div></div>`).join('')}
+  <div class="note">Haqdaar claims no partnership or endorsement from any institution. Source review dates and legal effective dates are distinct; confirm current requirements before filing.</div>`;
 }
 
-animate();
+/* ---------- TUTORIAL (in-nav launcher) ---------- */
+function vTutorial(){
+  return `<div class="phead"><h1>Guided Tutorial</h1><p>A 12-step interactive walkthrough of the Rao family's claim, ideal for first-time users and judges.</p></div>
+  <div class="panel" style="text-align:center;padding:40px"><div style="font-size:40px;margin-bottom:8px">▶</div>
+    <div style="font-weight:700;color:var(--navy);font-size:18px;margin-bottom:6px">Meet the Rao family</div>
+    <div class="mut" style="max-width:460px;margin:0 auto 18px">We'll walk through understanding a notice, reconciling evidence, correcting a document, catching a stale response, and preparing a reply.</div>
+    <button class="btn btn-primary" onclick="startTutorial()">Start Guided Demo</button></div>`;
+}
 
-} // end initGame
+/* ---------- SETTINGS ---------- */
+function vSettings(){
+  return `<div class="phead"><h1>Settings</h1></div>
+  <div class="panel"><div class="sectitle">Language</div>
+    <div class="flex"><button class="btn ${LANG==='en'?'btn-navy':'btn-ghost'} btn-sm" onclick="setLang('en')">English</button>
+    <button class="btn ${LANG==='hi'?'btn-navy':'btn-ghost'} btn-sm" onclick="setLang('hi')">हिंदी</button></div>
+    <div class="mut" style="font-size:13px;margin-top:10px">Navigation, labels and key actions switch language. Official document text is preserved as issued.</div></div>
+  <div class="panel"><div class="sectitle">Demonstration</div>
+    <button class="btn btn-ghost btn-sm" onclick="restartDemo()">↻ Restart demo (reset the Rao family case)</button></div>
+  <div class="panel"><div class="sectitle">About this build</div>
+    <div class="mut" style="font-size:13.5px">Front-end demonstration running fully in your browser. No backend, no AWS calls, no real documents. Reconciliation logic is deterministic and ready to move behind AWS Lambda; Amazon Textract adapter is prepared but not yet live.</div></div>`;
+}
+
+/* ============================================================
+   LANGUAGE / ENTRY / RESET
+   ============================================================ */
+function setLang(l){ LANG=l; S.lang=l; document.documentElement.lang=l;
+  document.getElementById('langEn').classList.toggle('on',l==='en');
+  document.getElementById('langHi').classList.toggle('on',l==='hi'); render(); }
+function enterApp(view){ document.getElementById('landing').style.display='none'; document.getElementById('app').style.display='block'; window.scrollTo(0,0); go(view||'overview'); }
+function restartDemo(){ seed(); S.extractShown=false; toast('Demo reset to the Rao family starting point'); go('overview'); }
+
+/* ============================================================
+   INTERACTIVE TUTORIAL (spotlight coach)
+   ============================================================ */
+const TOUR=[
+  {view:'overview',sel:'[data-tour="stats"]',t:'Meet the Rao family',b:'Tara Rao is settling her late mother Mira\'s bank and insurance claims. These cards summarise where every claim stands. All data is fictional.',act:()=>restartQuiet()},
+  {view:'overview',sel:'[data-tour="next"]',t:'One clear next action',b:'Haqdaar always surfaces the single most important thing to do next, so a family never has to wonder what comes after.'},
+  {view:'notices',sel:'.panel',t:'Understand the institution\'s request',b:'SBI has asked for specific documents. Haqdaar reads each notice and reconciles it against what the family already has, it is not hard-wired to one letter.'},
+  {view:'recon',sel:'[data-tour="req-sbi-form"]',t:'Missing vs already-supplied',b:'The signed claim form is genuinely missing. The engine distinguishes that from items already sent, the heart of reconciliation.',act:()=>{reconInst='sbi';}},
+  {view:'recon',sel:'[data-tour="req-sbi-death"]',t:'The same evidence, tracked everywhere',b:'The death certificate was already sent to SBI. The very same certificate is what LIC needs too, one piece of evidence, reconciled across institutions.',act:()=>{reconInst='sbi';}},
+  {view:'response',sel:'.panel',t:'A reply is prepared',b:'Earlier, the family drafted their SBI response from the documents they had at the time. Keep this draft in mind for the next two steps.',act:()=>{ if(!S.responses.some(r=>r.inst==='sbi')) buildResponse('sbi',false); }},
+  {view:'vault',sel:'.note.amber',t:'Then the evidence changes',b:'The death certificate needs a correction, the name was mis-spelled. Watch what Haqdaar does when a document the family already used gets revised.'},
+  {view:'recon',sel:'[data-tour="req-sbi-death"]',t:'Correcting a document',b:'The certificate is now corrected to v2. The copy SBI already holds is instantly marked outdated, and every affected claim is re-checked automatically.',act:()=>{reconInst='sbi'; if((anyDoc('death')||{version:0}).version<2) correctDeath();}},
+  {view:'response',sel:'.note.amber',t:'Stale-response detection',b:'The reply prepared earlier was built on the old version, so Haqdaar flags it as outdated before an officer ever sees it. This is the mistake it exists to prevent.',act:()=>{ const r=S.responses.find(x=>x.inst==='sbi'); if(r)activeResp=r.id; }},
+  {view:'recon',sel:'[data-tour="req-sbi-auth"]',t:'Honest about uncertainty',b:'Where the source is unclear, here, the capacity to claim, Haqdaar says "needs clarification" instead of guessing.',act:()=>{reconInst='sbi';}},
+  {view:'response',sel:'.panel',t:'Prepare a fresh, targeted reply',b:'Regenerating produces a current draft that answers exactly what was asked, supplied, enclosed, corrected and still-pending items, clearly separated and fully editable.'},
+  {view:'timeline',sel:'.panel',t:'A traceable history',b:'Every action and simulated institutional event is logged, with simulated events clearly marked. Nothing is ever sent to a real institution.'},
+  {view:'resources',sel:'.panel',t:'Grounded in official sources',b:'Every requirement links to its official RBI / SBI / LIC source. Haqdaar organises the family\'s work; institutions still make every real decision.'},
+];
+function restartQuiet(){ seed(); S.extractShown=false; S.responses=[]; }
+let tStep=0,tourOn=false;
+function startTutorial(){ if(document.getElementById('app').style.display!=='block') enterApp('overview'); tourOn=true; tStep=0; showTour(); }
+function tourStep(d){ tStep+=d; if(tStep<0)tStep=0; if(tStep>=TOUR.length){ endTour(); return;} showTour(); }
+function showTour(){
+  const s=TOUR[tStep]; if(s.act)s.act(); VIEW=s.view; render();
+  document.getElementById('scrim').style.display='block';
+  setTimeout(()=>{
+    const el=document.querySelector(s.sel); const sp=document.getElementById('spot'); const co=document.getElementById('coach');
+    if(el){ const r=el.getBoundingClientRect(); sp.style.display='block';
+      sp.style.top=(r.top-6+scrollY)+'px'; sp.style.left=(r.left-6)+'px'; sp.style.width=(r.width+12)+'px'; sp.style.height=(r.height+12)+'px';
+      el.scrollIntoView({block:'center',behavior:'smooth'});
+      let top=r.bottom+14; if(top+180>innerHeight) top=Math.max(14,r.top-200);
+      co.style.top=top+'px'; co.style.left=Math.min(Math.max(14,r.left)+'px', (innerWidth-346)+'px');
+    } else { sp.style.display='none'; co.style.top='120px'; co.style.left='50%'; co.style.transform='translateX(-50%)'; }
+    document.getElementById('coachT').textContent=s.t; document.getElementById('coachB').textContent=s.b;
+    document.getElementById('coachP').textContent=`Step ${tStep+1} of ${TOUR.length}`;
+    document.getElementById('coachBack').style.visibility=tStep?'visible':'hidden';
+    document.getElementById('coachNext').textContent=tStep===TOUR.length-1?'Finish':'Next';
+    co.style.display='block';
+  },180);
+}
+function endTour(){ tourOn=false; document.getElementById('scrim').style.display='none'; document.getElementById('spot').style.display='none'; document.getElementById('coach').style.display='none'; }
+
+/* ============================================================
+   JUDGE DEMO MODE (streamlined, scripted ~3 min)
+   ============================================================ */
+const JUDGE=[
+  {view:'overview',t:'The problem',s:'The scale is staggering. Over ₹98,000 crore of Indians’ own bank deposits sit unclaimed in RBI’s DEA Fund as of January 2026, and more than ₹22 lakh crore lies unclaimed across banks, insurance, EPF and mutual funds. Much of it is not lost, it is trapped behind claim paperwork a grieving family faces at a different institution every time.'},
+  {view:'notices',t:'Who experiences it, and what fails',s:'SBI and LIC each send their own request, and nothing connects them. Unclaimed deposits rose about 135% to ₹74,580 crore by March 2025, partly because the grieving family is the only system of record, on paper, across every institution.'},
+  {view:'recon',t:'The core innovation, reconciliation',s:'Haqdaar reconciles each request against what the family already has. Missing, already-supplied, ready, needs-clarification, each with the reason behind it.',act:()=>{reconInst='sbi';}},
+  {view:'recon',t:'One evidence, every institution',s:'The death certificate sent to SBI is the same one LIC asks for. Switch to LIC and Haqdaar already knows it is ready to reference.',act:()=>{reconInst='lic';}},
+  {view:'vault',t:'Evidence changes over time',s:'The certificate was corrected, v1 went to SBI, v2 is the fix. Haqdaar versions it and re-checks every claim automatically.'},
+  {view:'response',t:'Stale-response detection',s:'Any reply built on the old version is flagged outdated before an officer rejects it, the mistake Haqdaar is built to prevent.',act:()=>{if(!S.responses.length)buildResponse('sbi'); const r=S.responses[0]; r.stale=true; r.staleReason='Built on death certificate v1, now corrected to v2.';}},
+  {view:'response',t:'A targeted, editable reply',s:'Haqdaar drafts the response that answers exactly what was asked, the family reviews, edits and submits it themselves through official channels.',act:()=>{if(S.responses[0])S.responses[0].stale=false;}},
+  {view:'overview',t:'Impact and honesty',s:'The opportunity is ₹22 lakh crore of unclaimed assets, money that already belongs to families. Measured in this demo: duplicate submissions avoided and one clear next action at every step. Decisions stay with institutions, and the data here is entirely fictional. That is Haqdaar.'},
+];
+let jStep=0;
+function startJudge(){ if(document.getElementById('app').style.display!=='block') enterApp('overview'); endTour(); jStep=0; document.getElementById('judge').style.display='block'; showJudge(); }
+function judgeStep(d){ jStep+=d; if(jStep<0)jStep=0; if(jStep>=JUDGE.length){ endJudge(); return;} showJudge(); }
+function showJudge(){
+  const j=JUDGE[jStep]; if(j.act)j.act(); VIEW=j.view; render();
+  document.getElementById('judgeT').textContent=`${jStep+1}. ${j.t}`;
+  document.getElementById('judgeS').textContent=j.s;
+  document.getElementById('judgeP').innerHTML=JUDGE.map((_,i)=>`<i class="${i<=jStep?'on':''}"></i>`).join('');
+  document.getElementById('judgeNext').textContent=jStep===JUDGE.length-1?'Finish':'Next';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function endJudge(){ document.getElementById('judge').style.display='none'; }
+
+/* ---------- toast + keyboard ---------- */
+let toastT; function toast(m){ const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600); }
+document.addEventListener('keydown',e=>{
+  if(tourOn){ if(e.key==='ArrowRight'||e.key==='Enter')tourStep(1); if(e.key==='ArrowLeft')tourStep(-1); if(e.key==='Escape')endTour(); }
+  else if(document.getElementById('judge').style.display==='block'){ if(e.key==='ArrowRight')judgeStep(1); if(e.key==='ArrowLeft')judgeStep(-1); if(e.key==='Escape')endJudge(); }
+});
+window.addEventListener('resize',()=>{ if(tourOn)showTour(); });
+/* expose */
+window.enterApp=enterApp;window.go=go;window.setLang=setLang;window.startTutorial=startTutorial;window.tourStep=tourStep;window.endTour=endTour;
+window.startJudge=startJudge;window.judgeStep=judgeStep;window.endJudge=endJudge;window.restartDemo=restartDemo;window.openRecon=openRecon;
+window.correctDeath=correctDeath;window.buildResponse=buildResponse;window.copyResp=copyResp;window.downloadResp=downloadResp;
+window.recordSubmission=recordSubmission;window.showDoc=showDoc;window.openExtract=openExtract;window.toast=toast;
 </script>
 </body>
 </html>
