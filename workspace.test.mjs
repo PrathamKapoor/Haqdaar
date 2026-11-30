@@ -143,3 +143,19 @@ test('source workflow rejects unsupported and repeated fixtures and preserves th
  assert.equal(updated.status,'clarify');
  assert.throws(()=>act(state,'reply',{claim:'sbi',items:['authority'],version:before.version}),{status:409});
 });
+
+test('notice-derived leads retain their origin and flag a possible duplicate without resolving it',async()=>{
+ const {createWorkspace,workspaceAction,accessWorkspace}=await import('./workspace.mjs');
+ const {state,token}=createWorkspace();
+ const session=accessWorkspace(token).session;
+ const lead=(route,origin,key)=>workspaceAction(state,session,{action:'lead',route,origin,key,version:state.version});
+ await lead('sbi',undefined,'manual');
+ const view=await lead('sbi','notice','notice');
+ assert.equal(view.leads.length,2);
+ const found=view.leads[1];
+ assert.equal(found.status,'unconfirmed');
+ assert.equal(found.possibleDuplicate,true);
+ assert.equal(found.sourceNotice.claim,'sbi');
+ assert.equal(found.sourceNotice.id,'SYN-SBI-FOLLOWUP-001');
+ await assert.rejects(lead('california','notice','wrong'),{status:400});
+});

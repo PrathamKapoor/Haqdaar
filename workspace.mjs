@@ -178,11 +178,20 @@ export async function workspaceAction(state,session,input) {
     switch (action) {
       case 'invite': operation.result=invite(state,input); break;
       case 'revoke': revoke(state,input); break;
-      case 'lead':
-        if (![...routes,'unknown'].includes(input.route)) fail(400, 'Unknown synthetic lead');
-        if (state.leads.some(lead=>lead.route===input.route)) fail(409, 'Lead already recorded');
-        state.leads.push({route:input.route,provenance:'synthetic manual lead',status:'unconfirmed'});
+      case 'lead': {
+        const origin=input.origin??'manual';
+        if (!['manual','notice'].includes(origin) || ![...routes,'unknown'].includes(input.route) ||
+          (origin==='notice' && input.route!=='sbi')) fail(400, 'Unknown synthetic lead source');
+        const existing=state.leads.filter(lead=>lead.route===input.route);
+        const provenance=origin==='notice'?'approved synthetic notice':'synthetic manual lead';
+        if (existing.some(lead=>lead.provenance===provenance)) fail(409, 'Lead already recorded');
+        const source=origin==='notice'?{claim:'sbi',id:'SYN-SBI-FOLLOWUP-001',locator:'SBI sender in the approved request fixture'}:null;
+        state.leads.push({
+          route:input.route,provenance,status:'unconfirmed',
+          ...(source?{origin:'notice',sourceNotice:source}:{}),...(existing.length?{possibleDuplicate:true}:{})
+        });
         break;
+      }
       case 'extract': {
         if (!['death-v1','low-quality'].includes(input.fixture)) fail(400, 'Unsupported synthetic input');
         if (state.observations[input.fixture]) fail(409, 'Observation already recorded');

@@ -20,6 +20,8 @@ with subprocess.Popen(
         owner.locator("#ws-start-btn").click()
         expect(owner.locator("#ws-panel")).to_be_visible()
         expect(owner.locator("#record-btn")).to_be_visible()
+        owner.get_by_role("button", name="Suggest and record SBI lead from notice").click()
+        expect(owner.locator("#ws-body").get_by_text("SYN-SBI-FOLLOWUP-001", exact=False).first).to_be_visible()
         owner.locator("#ws-invite-btn").click()
         expect(owner.locator("#ws-invite-code")).to_be_visible()
         code = owner.locator("#ws-invite-code").inner_text()

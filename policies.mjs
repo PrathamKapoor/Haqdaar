@@ -24,16 +24,26 @@ const californiaSources = [
     detail:'Use the official instructions for evidence that applies to the claimant’s authority. Verify estate type, ownership and relationship manually.'}
 ];
 
-export const policies = {
+const current = {
   'sbi-nominee-2026-11-29.v1':{id:'sbi-nominee-2026-11-29.v1',source:sbi,review:'historical synthetic baseline',effectiveDate:null,ruleSources:[]},
-  'sbi-nominee-2026-11-30.v2':{
-    id:'sbi-nominee-2026-11-30.v2',source:sbi,effectiveDate:'2026-04-01',ruleSources:sbiSources,
+  'sbi-nominee-2026-11-30.v3':{
+    id:'sbi-nominee-2026-11-30.v3',source:sbi,effectiveDate:{date:'2026-04-01',kind:'RBI section E applicability'},reviewedOn:'2026-11-30',ruleSources:sbiSources,
     scope:'Registered nominee for an ordinary SBI deposit. Court restraints, unclear nomination, disputes and government savings schemes require manual review.',
     references:{death:['rbi-annex-v'],form:['rbi-annex-v','sbi-form'],authority:['rbi-e'],identity:['rbi-annex-v']}
   },
-  'ca-heir-2026-11-30.v2':{
-    id:'ca-heir-2026-11-30.v2',source:'https://sco.ca.gov/upd_claim_filinginstr_heirs.html',effectiveDate:null,ruleSources:californiaSources,
+  'ca-heir-2026-11-30.v3':{
+    id:'ca-heir-2026-11-30.v3',source:'https://sco.ca.gov/upd_claim_filinginstr_heirs.html',effectiveDate:null,reviewedOn:'2026-11-30',ruleSources:californiaSources,
     scope:'Heir claiming California unclaimed property of a deceased owner. Confirm signatory authority, estate process and required documents with the Controller.',
     references:{death:['ca-death'],affirmation:['ca-signature']}
+  }
+};
+
+export const policies = {
+  ...current,
+  'sbi-nominee-2026-11-30.v2':{
+    ...current['sbi-nominee-2026-11-30.v3'],id:'sbi-nominee-2026-11-30.v2',effectiveDate:'2026-04-01',reviewedOn:undefined
+  },
+  'ca-heir-2026-11-30.v2':{
+    ...current['ca-heir-2026-11-30.v3'],id:'ca-heir-2026-11-30.v2',reviewedOn:undefined
   }
 };

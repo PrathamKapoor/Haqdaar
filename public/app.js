@@ -515,6 +515,7 @@
     restore: 'Checkpoint restored: lead routes are back to their saved state. Filing history, member access and disclosures were kept. The case was reloaded; drafts for older versions were cleared.',
     delete: 'Workspace deleted.'
   };
+  const LEAD_NOTICE_DONE = 'SBI lead suggested from the approved synthetic notice and recorded as unconfirmed. It cites the source notice reference only; it is not a registry match.';
 
   // Mutations are frozen before sending. A network/5xx failure keeps the identical body (same key)
   // for "Retry"; 400/409 means it was not applied and the latest view is reloaded.
@@ -553,7 +554,7 @@
         queueFocus('start-btn');
         return;
       }
-      setWsNotice('ok', ACTION_DONE[action] || 'Done.');
+      setWsNotice('ok', action === 'lead' && body.origin === 'notice' ? LEAD_NOTICE_DONE : ACTION_DONE[action] || 'Done.');
       try { await refreshAll(); } catch (e) { if (e.status === 401) { handleSessionLoss(); showAlert(errorText(e)); return; } setWsNotice('error', errorText(e)); }
       if (focusAfter) queueFocus(focusAfter);
     });
@@ -890,7 +891,10 @@
           el('div', null, el('dt', null, 'Policy pack'), el('dd', { class: 'mono' }, claim.policy || 'unknown')),
           el('div', null, el('dt', null, 'Official guidance'), el('dd', null, sourceLink(claim.source)))),
         el('p', { class: 'small' }, el('strong', null, 'Source dates and scope: '), sourceCaveat(claim),
-          ' Statuses below are this demo’s reconciliation, not a confirmation from the institution.')),
+          ' Statuses below are this demo’s reconciliation, not a confirmation from the institution.'),
+        sectionApplicabilityText(claim)
+          ? el('p', { class: 'small' }, el('strong', null, 'Dated statement (separate from the general effective date): '), sectionApplicabilityText(claim))
+          : null),
       renderRuleSources(claim),
       retiredClaims().has(String(claim.id))
         ? el('p', { class: 'notice error' }, 'This claim was retired in the synthetic workspace. No new reply can be prepared for it.')
@@ -926,6 +930,13 @@
   // Only a stated value is shown as the legal effective date; anything else is reported as unknown.
   function effectiveDateText(claim) {
     const v = claim && claim.effectiveDate;
+    if (hasDateKind(v)) {
+      // A kinded date (e.g. section applicability) is shown separately by sectionApplicabilityText;
+      // it is never presented as the generic legal effective date.
+      const general = v.general ?? v.generic;
+      if (isUnknownValue(general) || typeof general === 'object') return 'Legal effective date (general): unknown — the dated statement for this claim is shown separately below and applies only as described there.';
+      return `Legal effective date (general): ${general}.`;
+    }
     if (v && typeof v === 'object' && !Array.isArray(v)) {
       const date = v.date ?? v.value;
       const note = v.note ?? v.detail ?? v.reason;
@@ -945,8 +956,36 @@
       : 'Applicability: not stated; shown here for this fictitious example only.';
   }
 
+  function hasDateKind(v) {
+    return !!(v && typeof v === 'object' && !Array.isArray(v) && !isUnknownValue(v.kind));
+  }
+
+  // claim.effectiveDate = {kind, date?, section?, text?/note?}: e.g. kind "section-applicability".
+  // Returns null unless a kind is supplied.
+  function sectionApplicabilityText(claim) {
+    const v = claim && claim.effectiveDate;
+    if (!hasDateKind(v)) return null;
+    const raw = String(v.kind).replace(/[-_]+/g, ' ').trim();
+    const label = raw.charAt(0).toUpperCase() + raw.slice(1);
+    const section = v.section ?? v.provision;
+    const date = v.date ?? v.value;
+    const note = v.text ?? v.note ?? v.detail ?? v.reason;
+    const parts = [];
+    if (!isUnknownValue(section)) parts.push(typeof section === 'object' ? describe(section) : String(section));
+    parts.push(`date ${isUnknownValue(date) ? 'not stated' : (typeof date === 'object' ? describe(date) : String(date))}`);
+    if (!isUnknownValue(note)) parts.push(typeof note === 'object' ? describe(note) : String(note));
+    return `${label}: ${parts.join(' — ')}. This applies only as stated and is not a general legal effective date.`;
+  }
+
+  // claim.reviewedOn: when the external guidance was last reviewed. Omitted when not supplied.
+  function reviewedText(claim) {
+    const r = claim && claim.reviewedOn;
+    if (isUnknownValue(r) || typeof r === 'object') return 'External official guidance.';
+    return `External official guidance, reviewed ${r}.`;
+  }
+
   function sourceCaveat(claim) {
-    return `External official guidance, reviewed 2026-11-29. ${DATE_KINDS_NOTE} ${effectiveDateText(claim)} ${applicabilityText(claim)}`;
+    return `${reviewedText(claim)} ${DATE_KINDS_NOTE} ${effectiveDateText(claim)} ${applicabilityText(claim)}`;
   }
 
   // Claim-level rule sources: [{id,title,url,locator,detail,dateKind,date}]. dateKind distinguishes
@@ -962,7 +1001,8 @@
         s.locator ? el('span', { class: 'small cite-line' }, `Locator: ${s.locator}`) : null,
         s.detail ? el('span', { class: 'small cite-line' }, s.detail) : null,
         dateLine(s) ? el('span', { class: 'small cite-line' }, dateLine(s)) : null))),
-      el('p', { class: 'small' }, `${DATE_KINDS_NOTE} ${effectiveDateText(claim)}`));
+      el('p', { class: 'small' }, `${DATE_KINDS_NOTE} ${effectiveDateText(claim)}`),
+      sectionApplicabilityText(claim) ? el('p', { class: 'small' }, sectionApplicabilityText(claim)) : null);
   }
 
   // Item citations are citation records. A record may be a source ID string, or an object that names
@@ -1375,8 +1415,28 @@
     ]);
   }
 
+  // Notice-suggested leads cite the source notice reference only. Any registry/match fields the
+  // service may attach are consumed (not displayed) so the lead is never presented as a registry match.
+  const NOTICE_REF_KEYS = ['noticeRef', 'notice', 'sourceNotice', 'sourceRef', 'reference', 'ref'];
+  const REGISTRY_KEYS = ['match', 'matched', 'registry', 'registryMatch', 'registryRef', 'matchedRecord'];
+  function noticeRefText(v) {
+    if (v && typeof v === 'object') return String(v.reference ?? v.ref ?? v.id ?? describe(v));
+    return String(v);
+  }
+
   function fmtLead(x) {
     if (!x || typeof x !== 'object') return el('span', null, 'Route: ', claimLabel(x) || '—');
+    if (String(x.origin || '') === 'notice') {
+      return recordLine(x, [
+        { keys: ['route', 'claim'], label: 'Route', fmt: (v) => claimLabel(v) },
+        { keys: ['origin'], label: 'Origin', fmt: () => 'suggested from the approved synthetic notice' },
+        { keys: NOTICE_REF_KEYS, label: 'Source notice ref', always: true, fmt: (v) => (v === undefined ? 'not supplied' : mono(noticeRefText(v))) },
+        { keys: ['confirmed', 'status'], label: 'Status', always: true,
+          fmt: (v, r) => (r.confirmed === true ? 'confirmed' : 'unconfirmed — a person must review it; not a registry match') },
+        { keys: REGISTRY_KEYS, fmt: () => null },
+        F_MEMBER, F_AT
+      ]);
+    }
     return recordLine(x, [
       { keys: ['route', 'claim'], label: 'Route', fmt: (v) => claimLabel(v) },
       F_MEMBER, F_AT
@@ -1611,7 +1671,13 @@
       }
       controls.append(
         wsForm('ws-lead', 'Set lead route', [selectField('ws-lead-route', 'Route', [...claims, [LEAD_UNKNOWN, LEAD_UNKNOWN_LABEL]], 'leadRoute',
-          `Choose “${LEAD_UNKNOWN_LABEL}” when no supported route fits; the lead is then left for a person to review.`)], 'Record lead',
+          `Choose “${LEAD_UNKNOWN_LABEL}” when no supported route fits; the lead is then left for a person to review.`),
+        el('div', { class: 'field', role: 'group', 'aria-labelledby': 'ws-lead-notice-l', 'aria-describedby': 'ws-lead-notice-h' },
+          el('p', { id: 'ws-lead-notice-l', class: 'small' }, el('strong', null, 'Optional: '), 'suggest from the approved synthetic notice'),
+          el('button', { type: 'button', class: 'btn ghost small-btn', id: 'ws-lead-notice-btn', disabled: busy,
+            onclick: () => wsAct('lead', { route: 'sbi', origin: 'notice' }) }, 'Suggest and record SBI lead from notice'),
+          el('p', { id: 'ws-lead-notice-h', class: 'small' }, 'Records an SBI lead as unconfirmed, citing the source notice reference. It is not a registry match. The manual route above is unaffected.'))],
+        'Record lead',
           () => wsAct('lead', { route: state.wsForm.leadRoute })),
         wsForm('ws-extract', 'Run synthetic OCR extraction', [selectField('ws-extract-fixture', 'Approved fixture', FIXTURES, 'extractFixture', 'Only the approved synthetic fixtures can be extracted. There is no upload.')],
           'Extract', () => wsAct('extract', { fixture: state.wsForm.extractFixture })),
@@ -1716,7 +1782,8 @@
     $('#sources').replaceChildren(...[...seen.values()].map((c) =>
       el('li', null, el('strong', null, c.institution), el('span', { class: 'small' }, ` — ${c.locator || c.role}`), el('br'),
         sourceLink(c.source, safeUrl(c.source) || c.source), el('br'),
-        el('span', { class: 'small' }, `Policy pack `, mono(c.policy || 'unknown'), `. ${sourceCaveat(c)}`))));
+        el('span', { class: 'small' }, `Policy pack `, mono(c.policy || 'unknown'), `. ${sourceCaveat(c)}`),
+        sectionApplicabilityText(c) ? [el('br'), el('span', { class: 'small' }, sectionApplicabilityText(c))] : null)));
   }
 
   // ---------- boot ----------

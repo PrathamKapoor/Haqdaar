@@ -10,7 +10,7 @@ Run node --test contract.test.mjs, node benchmark.mjs and node ocr.mjs. The brow
 ## Private AWS processing probe
 infra/probe.yaml describes a private Lambda function, one log group with three-day retention and a role scoped to writing that group. infra/handler.mjs runs the same fixture reconciliation as the local service. Its only accepted input is {"fixture":"rao-v1"}. It cannot serve the browser or share sessions.
 
-Validate locally with cfn-lint infra/probe.yaml. For a future authorized deployment, package infra/handler.mjs and domain.mjs with those relative paths at the zip root. Specify an approved versioned artifact bucket in the same region, the object key and immutable version as template parameters. Confirm account identity, quota for reserved concurrency, pricing/credits and resource cleanup ownership. Review a CloudFormation change set before execution. Invoke the private function and compare both recipient outputs against the candidate fixture. Roll back by restoring the previously verified artifact version and template. At scheduled cleanup remove the approved probe stack and its explicitly identified artifact version. No AWS resources were provisioned during local verification.
+Validate locally with cfn-lint infra/probe.yaml. For a future authorized deployment, package infra/handler.mjs and its domain.mjs and policies.mjs imports with those relative paths at the zip root. Specify an approved versioned artifact bucket in the same region, the object key and immutable version as template parameters. Confirm account identity, quota for reserved concurrency, pricing/credits and resource cleanup ownership. Review a CloudFormation change set before execution. Invoke the private function and compare both recipient outputs against the candidate fixture. Roll back by restoring the previously verified artifact version and template. At scheduled cleanup remove the approved probe stack and its explicitly identified artifact version. No AWS resources were provisioned during local verification.
 
 ## Operations
 For a failed download, prepare again at current case version. For an uncertain simulated submission retry its original pending operation. If the case changed, inspect the latest recipient timeline before preparing another reply. When OCR is unavailable inspect the original synthetic image manually. Never load a real document into the demo. Restarting the process clears all cases. No production backup or restore is implemented. If unexpected information appears in a local case, close the process, restrict access to exported files and investigate without copying content into logs.
@@ -27,6 +27,8 @@ The owner can checkpoint and restore the case's workspace annotations through PO
 - node benchmark.mjs
 - python checks/browser.py
 - python checks/accessibility.py
+- python checks/accessibility_feedback.py
+- python checks/workspace_browser.py
 - python checks/record_demo.py OUTPUT_DIRECTORY FFMPEG_EXECUTABLE
 
 The recording check uses Python Playwright 1.62.0, Chromium and the FFmpeg bundled by the Playwright browser installation. It verifies the recorded duration and decodes a late frame. Use a clean output directory. Full screen-reader speech validation needs a manual Windows desktop walkthrough.

@@ -79,3 +79,11 @@ Symptom: Long institution name was cropped at the right edge of the phone tab st
 Root cause: Tab minimum widths and nonshrinking content overflowed the horizontal scroll container.
 Regression test: checks/accessibility.py checks the tab bounds, accessible orientation and selection at three widths.
 Files: public/app.js, public/index.html, public/style.css, checks/accessibility.py, checks/workspace_browser.py, checks/record_demo.py, benchmark.mjs, benchmark-data/, judge.md, delivery.md, decisions.md, flow.md, handoff.md
+D-010: Preserve notice lead provenance and check live accessibility feedback
+Date / phase / commit: 2026-11-30, local candidate follow-up, uncommitted
+Context: Manual lead creation did not record the approved notice as a separate clue. The source-date note and runtime announcements needed exact checks.
+Decision: Add an approved notice lead with unconfirmed status and an explicit possible duplicate marker. Pin the enriched source metadata as policy v3. Test reviewed printing, contrast and live messages.
+Why: A lead must remain reviewable without implying identity or registry confirmation. Source dates have different meanings. Browser checks now assert those controlled feedback paths and selected contrast ratios.
+Alternatives considered: Auto-merging duplicate leads would remove source provenance.
+Consequences: Live registry references and screen-reader speech remain separate gates.
+Files: workspace.mjs, workspace.test.mjs, domain.mjs, policies.mjs, public/app.js, checks/workspace_browser.py, checks/accessibility_feedback.py, contract.md, delivery.md, operations.md, decisions.md, flow.md, handoff.md

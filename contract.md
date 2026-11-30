@@ -24,3 +24,5 @@ Existing demo paths and selectors remain compatible. POST /api/start accepts {} 
 All writes other than join carry {version,key}. Workspaces are bound to opaque cookie tokens. API version increments on accepted changes. Cross-case and scope checks apply to reads, exports, files and mutations. Inbox entries are local and synthetic. A standalone route-specific case view is selected from the existing claims tabs. The judge journey remains independent of optional synthetic workspace setup.
 
 Direct claim view: GET /api/claims/sbi or /api/claims/california returns one visible claim and case version. It denies inaccessible roles or a claim outside the helper's assigned scope. The original source link and role-controlled briefing remain separate from a claim submission.
+
+The owner can record a lead inferred from the approved SBI notice using the lead action with route sbi and origin notice. The lead includes a notice locator and remains unconfirmed. A second lead from a different origin is retained with a possible duplicate marker. No registry access is implied.

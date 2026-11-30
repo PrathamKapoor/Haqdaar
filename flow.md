@@ -66,3 +66,4 @@ On a rejected action the route returns a structured error. A storage write fault
 |Workspace|Add synthetic roles, evidence review, sandbox decisions and isolated storage|workspace.mjs, state-store.mjs, server.mjs, domain.mjs, ocr.mjs, workspace.test.mjs|uncommitted|D-007|
 |Sources|Pin narrow passages and policy versions to case history|policies.mjs, policies.test.mjs, domain.mjs|uncommitted|D-008|
 |Judge journey|Repair tab layout, add role controls, benchmark export and local recording checks|public/, checks/, benchmark.mjs, benchmark-data/, judge.md, delivery.md|uncommitted|D-009|
+|Notice provenance and feedback|Keep notice and manual leads distinct, update dated passages and verify browser feedback|workspace.mjs, domain.mjs, public/app.js, policies.mjs, checks/|uncommitted|D-010|

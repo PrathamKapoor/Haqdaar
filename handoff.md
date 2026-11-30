@@ -4,7 +4,7 @@
 Local synthetic implementation candidate based on published private main c64737ddb6fa765c28c07dd6ab11d779859889fd. AWS work is outside this phase. See delivery.md for acceptance status.
 
 ## Work Completed
-Added scoped workspace roles, synthetic leads, evidence OCR and subject revision, request amendment, consent and sandbox review, checkpoint and encrypted storage. Detached UI work repaired phone clipping and added optional workspace controls. Policy metadata tracks the sections and distinct source dates. The original 16-case benchmark now has an input-only manifest for blind review.
+Added scoped workspace roles, manual and approved-notice leads, evidence OCR and subject revision, request amendment, consent and sandbox review, checkpoint and encrypted storage. Detached UI work repaired phone clipping and added optional workspace controls. Policy metadata tracks the sections and distinct source dates. The original 16-case benchmark now has an input-only manifest for blind review.
 
 ## Files Changed
 workspace.mjs owns role-scoped activity. state-store.mjs implements optional authenticated storage. policies.mjs holds dated passages. server.mjs exposes local entry points. domain.mjs preserves revision history and applies versioned policies. ocr.mjs reads two synthetic fixtures. Public assets provide browser controls. Workspace and policy tests verify case boundaries. Checks scripts cover keyboard, role and recording paths. README.md, contract.md, delivery.md, operations.md, judge.md, flow.md and decisions.md document behavior and limits.
@@ -13,13 +13,13 @@ workspace.mjs owns role-scoped activity. state-store.mjs implements optional aut
 Node 24 standard library on IPv4 loopback. In-memory guest demo and optional encrypted single-process workspace store. Scope checked for reads, records, files and export. Corrected evidence and notice versions do not alter earlier submission records. The partner sees authorized manifest summaries only.
 
 ## Decisions Made
-D-001 through D-009. Preserve the original guest flow and synthetic data boundaries.
+D-001 through D-010. Preserve the original guest flow and synthetic data boundaries.
 
 ## Requirements and Constraints
 Use fictitious documents and no external transfers. New Git publication follows the explicit PUSH gate. Preserve the separate Haqdaar1 branch. Route unsupported legal scenarios to official or qualified review.
 
 ## Testing and Verification
-The existing c64737d baseline returned five passing Node tests, a passing browser path and 16/16 versus 6/16 on authored fixtures. The local candidate returned ten passing Node tests and the same benchmark counts. Chromium keyboard focus, tabs and layout passed at 320, 390 and 1280 px. An earlier integrated browser run exercised owner onboarding, helper revocation, evidence correction, export and delete. A locally played initial video encoded 24.76 seconds. Reproduce the final evidence with the commands in operations.md.
+The existing c64737d baseline returned five passing Node tests, a passing browser path and 16/16 versus 6/16 on authored fixtures. The local candidate returned eleven passing Node tests and the same benchmark counts. Chromium keyboard focus, tabs and layout passed at 320, 390 and 1280 px. The integrated browser run exercised owner onboarding, helper revocation, evidence correction, export and delete. The previous clean code checkpoint d2f0ecf8a0fba294cee93a0a078cec1375e6be9e encoded 25.08 seconds. Reproduce the final evidence with the commands in operations.md.
 
 ## Known Issues / Risks
 Public AWS, institution acceptance and production controls need separate authorization and evidence. The package is English and uses approved fixed synthetic evidence. Browser accessibility automation does not measure spoken screen-reader output. The read-only backend review accepted the stated date and scope distinctions but did not independently fetch primary documents.

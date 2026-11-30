@@ -9,8 +9,8 @@ const evidence = [
 ];
 const death = ['death','Please provide the death certificate of Mira Rao.','death',deceased];
 const routes = [
-  {id:'sbi', institution:'State Bank of India', role:'Registered nominee', source:'https://sbi.bank.in/en/web/personal-banking/information-services/deceased-settlement', locator:'Deposit accounts with nomination', policy:'sbi-nominee-2026-11-30.v2', requests:[death,['form','Please send the signed claim application.','form',claimant],['authority','Please clarify the authority held.'],['identity','Please provide identification for Tara Rao.','identity',claimant]]},
-  {id:'california', institution:'California State Controller', role:'Heir', source:'https://sco.ca.gov/upd_claim_filinginstr_heirs.html', locator:'Filing Instructions for Heir Filing a Deceased Owner Claim', policy:'ca-heir-2026-11-30.v2', requests:[death,['affirmation','Please provide the signed Claim Affirmation Form.','affirmation',claimant]]}
+  {id:'sbi', institution:'State Bank of India', role:'Registered nominee', source:'https://sbi.bank.in/en/web/personal-banking/information-services/deceased-settlement', locator:'Deposit accounts with nomination', policy:'sbi-nominee-2026-11-30.v3', requests:[death,['form','Please send the signed claim application.','form',claimant],['authority','Please clarify the authority held.'],['identity','Please provide identification for Tara Rao.','identity',claimant]]},
+  {id:'california', institution:'California State Controller', role:'Heir', source:'https://sco.ca.gov/upd_claim_filinginstr_heirs.html', locator:'Filing Instructions for Heir Filing a Deceased Owner Claim', policy:'ca-heir-2026-11-30.v3', requests:[death,['affirmation','Please provide the signed Claim Affirmation Form.','affirmation',claimant]]}
 ];
 export function createCase(){
   return {version:1,history:{sbi:[{kind:'submission',reference:'SYN-SBI-001',at:'2026-11-20T10:00:00Z',channel:'synthetic branch record',policy:'sbi-nominee-2026-11-29.v1',policyVersion:policies['sbi-nominee-2026-11-29.v1'],revisions:['death-v1']}],california:[]},keys:new Map()};
@@ -40,14 +40,14 @@ export function snapshot(state){
   const relevantEvidence=current?[...evidence.filter(document=>document.type!=='death'),current]:evidence;
   const claims=routes.map(({requests,...route})=>{
     const events=state.history[route.id];
-    const {effectiveDate,ruleSources,scope,references}=policies[route.policy];
+    const {effectiveDate,reviewedOn,ruleSources,scope,references}=policies[route.policy];
     const items=requests.map(([id,wording,type,subject])=>{
       const amendment=state.amendments?.find(entry=>entry.claim===route.id && entry.item===id);
       const result=reconcile({id,wording:amendment?.wording??wording,type,subject,disputed:type==='death' && current?.review==='disputed'},relevantEvidence,events);
       const citations=ruleSources.filter(source=>references[id]?.includes(source.id));
       return {...result,citations,...(amendment?{originalWording:wording,requestRevision:amendment.revision}:{})};
     });
-    return {...route,effectiveDate,ruleSources,scope,items,events};
+    return {...route,effectiveDate,reviewedOn,ruleSources,scope,items,events};
   });
   return {version:state.version,synthetic:true,family:'Rao family',people:[{id:deceased,name:'Mira Rao',role:'Deceased'},{id:claimant,name:'Tara Rao',role:'Claimant'}],claims,evidence:[...evidence,...revisions]};
 }
