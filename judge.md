@@ -21,3 +21,5 @@ The loopback HTTP server checks session and case scope before file access or mut
 The automated benchmark is a synthetic regression set, with IDs R01–R16 and a category-only comparator. It tests action-label agreement. It does not measure family effort, successful claims, elapsed institution time or changes in payments. See [benchmark method](benchmark-data/README.md).
 
 The AWS URL field is pending. This package contains a local build and no institutional filing or external notification. Live partners, real documents, production identity and institutional approvals require separate work and authorization.
+
+The [verification report](verification.md) records the exact runnable candidate and the observed 22.76-second video. The local judge archive packages the source, recording, a synthetic reply, desktop and phone screenshots, and checksums.

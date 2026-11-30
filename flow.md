@@ -63,8 +63,9 @@ On a rejected action the route returns a structured error. A storage write fault
 ## Changes in this session (non-AWS)
 |Area|Change|Files|Commit|Decision|
 |---|---|---|---|---|
-|Workspace|Add synthetic roles, evidence review, sandbox decisions and isolated storage|workspace.mjs, state-store.mjs, server.mjs, domain.mjs, ocr.mjs, workspace.test.mjs|uncommitted|D-007|
-|Sources|Pin narrow passages and policy versions to case history|policies.mjs, policies.test.mjs, domain.mjs|uncommitted|D-008|
-|Judge journey|Repair tab layout, add role controls, benchmark export and local recording checks|public/, checks/, benchmark.mjs, benchmark-data/, judge.md, delivery.md|uncommitted|D-009|
-|Notice provenance and feedback|Keep notice and manual leads distinct, update dated passages and verify browser feedback|workspace.mjs, domain.mjs, public/app.js, policies.mjs, checks/|uncommitted|D-010|
-|Restore|Invalidate restored draft versions when the active policy changes|server.mjs, domain.mjs, workspace.test.mjs|uncommitted|D-011|
+|Workspace|Add synthetic roles, evidence review, sandbox decisions and isolated storage|workspace.mjs, state-store.mjs, server.mjs, domain.mjs, ocr.mjs, workspace.test.mjs|d2f0ecf8a0fba294cee93a0a078cec1375e6be9e|D-007|
+|Sources|Pin narrow passages and policy versions to case history|policies.mjs, policies.test.mjs, domain.mjs|d2f0ecf8a0fba294cee93a0a078cec1375e6be9e|D-008|
+|Judge journey|Repair tab layout, add role controls, benchmark export and local recording checks|public/, checks/, benchmark.mjs, benchmark-data/, judge.md, delivery.md|d2f0ecf8a0fba294cee93a0a078cec1375e6be9e|D-009|
+|Notice provenance and feedback|Keep notice and manual leads distinct, update dated passages and verify browser feedback|workspace.mjs, domain.mjs, public/app.js, policies.mjs, checks/|bacd7a5b819d8d98f3bb29b48c6cc06819068046|D-010|
+|Restore|Invalidate restored draft versions when the active policy changes|server.mjs, domain.mjs, workspace.test.mjs|11f3e5a9b0774972a0cab4be217c4fea6e368557|D-011|
+|Local release evidence|Record exact tested candidate, output artifacts and open external gates|verification.md, judge.md, delivery.md, operations.md, handoff.md|documentation checkpoint|D-012|

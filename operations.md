@@ -32,3 +32,5 @@ The owner can checkpoint and restore the case's workspace annotations through PO
 - python checks/record_demo.py OUTPUT_DIRECTORY FFMPEG_EXECUTABLE
 
 The recording check uses Python Playwright 1.62.0, Chromium and the FFmpeg bundled by the Playwright browser installation. It verifies the recorded duration and decodes a late frame. Use a clean output directory. Full screen-reader speech validation needs a manual Windows desktop walkthrough.
+
+For a local rollback drill use git worktree add --detach .worktrees/local-baseline c64737ddb6fa765c28c07dd6ab11d779859889fd and run node --test contract.test.mjs in that isolated worktree. Use a separate port and a fresh state path if you start the earlier server. Preserve the current encrypted state and its key separately. Never run an earlier server against active workspace state. The baseline guest flow uses its own ephemeral sessions.

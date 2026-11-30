@@ -53,7 +53,7 @@ Root cause: Missing action allowlist and retry signature bound to an unused prop
 Regression test: contract.test.mjs, unknown domain actions and replayed receipts remain idempotent.
 Files: domain.mjs, contract.test.mjs, public/app.js, README.md, decisions.md, flow.md, handoff.md
 D-007: Add scoped local synthetic workspace and isolated recovery
-Date / phase / commit: 2026-11-30, non-AWS local work, uncommitted
+Date / phase / commit: 2026-11-30, non-AWS local work, d2f0ecf8a0fba294cee93a0a078cec1375e6be9e
 Context: The guest journey had isolated sessions but no case memberships, mutable follow-up or reproducible recovery.
 Decision: Keep guest flow stable and add a workspace with narrow role capabilities, approved fixtures, revision lineage, manual leads, sandbox consent and review. Offer optional authenticated encryption for bounded local state and a checkpoint for low-risk annotations.
 Why: The case revision and recipient manifests must remain consistent through retries, access changes and restore. Node regression tests exercise access, lost replies, version changes, receipt isolation and copied storage.
@@ -61,7 +61,7 @@ Alternatives considered: Shared unrestricted uploads and a general claim intake 
 Consequences: Real evidence, institution credentials and production retention need separate engineering and validation.
 Files: workspace.mjs, state-store.mjs, server.mjs, domain.mjs, ocr.mjs, fixtures/death-low-quality.png, workspace.test.mjs, contract.md, .gitignore, README.md, operations.md, delivery.md, handoff.md, flow.md
 D-008: Bind evidence decisions to dated institution passages
-Date / phase / commit: 2026-11-30, non-AWS local work, uncommitted
+Date / phase / commit: 2026-11-30, non-AWS local work, d2f0ecf8a0fba294cee93a0a078cec1375e6be9e
 Context: The prior source cards used one general link per institution and no effective date.
 Decision: Store two narrow versioned policy packs with exact passage locators. Preserve old synthetic submission policy snapshots and separate section applicability, institution revision and PDF revision.
 Why: RBI section E paragraphs 282–286 establish 1 April 2026 and Annex V. SBI's settlement page gives 16 December 2025 and its form says Annex I-A. California's instructions show revision on 5 May 2022.
@@ -69,7 +69,7 @@ Alternatives considered: Inferring a California legal effective date from the PD
 Consequences: Known fixture routes remain separate from real entitlement or filing decisions.
 Files: policies.mjs, policies.test.mjs, domain.mjs, delivery.md, judge.md, decisions.md, flow.md, handoff.md
 D-009: Repair mobile claim tabs and add local judge evidence
-Date / phase / commit: 2026-11-30, non-AWS local work, uncommitted
+Date / phase / commit: 2026-11-30, non-AWS local work, d2f0ecf8a0fba294cee93a0a078cec1375e6be9e
 Context: The California tab label clipped at a 390 px viewport. The baseline had no local recording or blind fixture export.
 Decision: Stack tabs on phones, preserve role, focus and orientation, and supply role-aware browser controls. Record the exact judge flow through Chromium. Freeze stable IDs on the original 16 authored scenarios and export input-only fixtures for blind review.
 Why: Chromium checks cover tab widths and keyboard navigation. Independent labeling must occur before a reviewer sees expected outcomes.
@@ -80,7 +80,7 @@ Root cause: Tab minimum widths and nonshrinking content overflowed the horizonta
 Regression test: checks/accessibility.py checks the tab bounds, accessible orientation and selection at three widths.
 Files: public/app.js, public/index.html, public/style.css, checks/accessibility.py, checks/workspace_browser.py, checks/record_demo.py, benchmark.mjs, benchmark-data/, judge.md, delivery.md, decisions.md, flow.md, handoff.md
 D-010: Preserve notice lead provenance and check live accessibility feedback
-Date / phase / commit: 2026-11-30, local candidate follow-up, uncommitted
+Date / phase / commit: 2026-11-30, local candidate follow-up, bacd7a5b819d8d98f3bb29b48c6cc06819068046
 Context: Manual lead creation did not record the approved notice as a separate clue. The source-date note and runtime announcements needed exact checks.
 Decision: Add an approved notice lead with unconfirmed status and an explicit possible duplicate marker. Pin the enriched source metadata as policy v3. Test reviewed printing, contrast and live messages.
 Why: A lead must remain reviewable without implying identity or registry confirmation. Source dates have different meanings. Browser checks now assert those controlled feedback paths and selected contrast ratios.
@@ -88,7 +88,7 @@ Alternatives considered: Auto-merging duplicate leads would remove source proven
 Consequences: Live registry references and screen-reader speech remain separate gates.
 Files: workspace.mjs, workspace.test.mjs, domain.mjs, policies.mjs, public/app.js, checks/workspace_browser.py, checks/accessibility_feedback.py, contract.md, delivery.md, operations.md, decisions.md, flow.md, handoff.md
 D-011: Treat stored drafts as stale when an active policy changes
-Date / phase / commit: 2026-11-30, local restore verification, uncommitted
+Date / phase / commit: 2026-11-30, local restore verification, 11f3e5a9b0774972a0cab4be217c4fea6e368557
 Context: A restorable workspace could retain the same case version after installing a different active policy set.
 Decision: Store a policy stamp beside each case version. Reopening an earlier stamp advances the case version and atomically persists the new stamp. Earlier submissions keep their exact policy snapshots.
 Why: An isolated encrypted backup with an old stamp returned version 2 when the restore test expected version 3. The regression now proves the old reply is rejected and the case survives a fresh restart.
@@ -98,3 +98,11 @@ Symptom: Old case version survived policy rollout.
 Root cause: Stored case versions were independent of the loaded policy set.
 Regression test: workspace.test.mjs, encrypted local state survives restart and deletion survives restore of service.
 Files: domain.mjs, server.mjs, workspace.test.mjs, decisions.md, flow.md, handoff.md
+D-012: Publish local evidence in the judge package
+Date / phase / commit: 2026-11-30, local verification, documentation checkpoint
+Context: The release needed a verifiable local package and exact observed results.
+Decision: Record the executable SHA, Node and browser results, primary citation passages, video and remaining external gates. Keep raw verification logs and runner material outside the package.
+Why: The final clone passed eleven tests and a 22.76-second recording played to completion. The blind review returned zero labels, leaving all sixteen authored cases open for adjudication.
+Alternatives considered: Reporting confirmation based on review launches would overstate the evidence.
+Consequences: New commits are available for local release review under the project publication gate.
+Files: verification.md, delivery.md, judge.md, operations.md, decisions.md, flow.md, handoff.md
