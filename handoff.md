@@ -10,10 +10,10 @@ Added scoped workspace roles, manual and approved-notice leads, evidence OCR and
 workspace.mjs owns role-scoped activity. state-store.mjs implements optional authenticated storage. policies.mjs holds dated passages. server.mjs exposes local entry points. domain.mjs preserves revision history and applies versioned policies. ocr.mjs reads two synthetic fixtures. Public assets provide browser controls. Workspace and policy tests verify case boundaries. Checks scripts cover keyboard, role and recording paths. README.md, contract.md, delivery.md, operations.md, judge.md, flow.md and decisions.md document behavior and limits.
 
 ## Current Architecture / State
-Node 24 standard library on IPv4 loopback. In-memory guest demo and optional encrypted single-process workspace store. Scope checked for reads, records, files and export. Corrected evidence and notice versions do not alter earlier submission records. The partner sees authorized manifest summaries only.
+Node 24 standard library on IPv4 loopback. In-memory guest demo and optional encrypted single-process workspace store. Scope checked for reads, records, files and export. Corrected evidence and notice versions do not alter earlier submission records. Reopening storage against a new policy set advances the case version before the first request. The partner sees authorized manifest summaries only.
 
 ## Decisions Made
-D-001 through D-010. Preserve the original guest flow and synthetic data boundaries.
+D-001 through D-011. Preserve the original guest flow and synthetic data boundaries.
 
 ## Requirements and Constraints
 Use fictitious documents and no external transfers. New Git publication follows the explicit PUSH gate. Preserve the separate Haqdaar1 branch. Route unsupported legal scenarios to official or qualified review.

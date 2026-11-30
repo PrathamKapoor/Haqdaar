@@ -87,3 +87,14 @@ Why: A lead must remain reviewable without implying identity or registry confirm
 Alternatives considered: Auto-merging duplicate leads would remove source provenance.
 Consequences: Live registry references and screen-reader speech remain separate gates.
 Files: workspace.mjs, workspace.test.mjs, domain.mjs, policies.mjs, public/app.js, checks/workspace_browser.py, checks/accessibility_feedback.py, contract.md, delivery.md, operations.md, decisions.md, flow.md, handoff.md
+D-011: Treat stored drafts as stale when an active policy changes
+Date / phase / commit: 2026-11-30, local restore verification, uncommitted
+Context: A restorable workspace could retain the same case version after installing a different active policy set.
+Decision: Store a policy stamp beside each case version. Reopening an earlier stamp advances the case version and atomically persists the new stamp. Earlier submissions keep their exact policy snapshots.
+Why: An isolated encrypted backup with an old stamp returned version 2 when the restore test expected version 3. The regression now proves the old reply is rejected and the case survives a fresh restart.
+Alternatives considered: Reject all backups from earlier policy packs. That would prevent safe review of immutable earlier records.
+Consequences: Owners review fresh drafts after a policy update. Receipt and prior submission history remain intact.
+Symptom: Old case version survived policy rollout.
+Root cause: Stored case versions were independent of the loaded policy set.
+Regression test: workspace.test.mjs, encrypted local state survives restart and deletion survives restore of service.
+Files: domain.mjs, server.mjs, workspace.test.mjs, decisions.md, flow.md, handoff.md

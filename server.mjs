@@ -1,16 +1,22 @@
 import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {createCase,snapshot,act} from './domain.mjs';
+import {createCase,snapshot,act,policyStamp} from './domain.mjs';
 import {accessWorkspace,createWorkspace,joinWorkspace,pruneWorkspaces,scopedCase,workspaceAction,workspaceView,exportWorkspace,workspaces,workspaceSessions} from './workspace.mjs';
 import {openStateStore} from './state-store.mjs';
 const sessions=new Map();
 const store=openStateStore(process.env.HAQDAAR_STATE_FILE,process.env.HAQDAAR_STATE_KEY);
 const previous=store?.read();
+let migrated=false;
 if(previous){
   if(!(previous.workspaces instanceof Map) || !(previous.sessions instanceof Map)) throw new Error('Local state shape invalid');
   for(const [id,state] of previous.workspaces) {
     for(const [key,entry] of state.operations) if(entry.pending) state.operations.delete(key);
+    if(state.policyStamp!==policyStamp){
+      state.policyStamp=policyStamp;
+      state.version++;
+      migrated=true;
+    }
     workspaces.set(id,state);
   }
   for(const [token,session] of previous.sessions) workspaceSessions.set(token,session);
@@ -29,6 +35,7 @@ function prune(){
   if(workspaces.size+workspaceSessions.size!==size) save();
 }
 if(previous) prune();
+if(migrated) save();
 const sessionLifetime=60*60*1000;
 const files={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css']};
 const server=http.createServer(async(req,res)=>{

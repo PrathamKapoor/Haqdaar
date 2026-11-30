@@ -67,3 +67,4 @@ On a rejected action the route returns a structured error. A storage write fault
 |Sources|Pin narrow passages and policy versions to case history|policies.mjs, policies.test.mjs, domain.mjs|uncommitted|D-008|
 |Judge journey|Repair tab layout, add role controls, benchmark export and local recording checks|public/, checks/, benchmark.mjs, benchmark-data/, judge.md, delivery.md|uncommitted|D-009|
 |Notice provenance and feedback|Keep notice and manual leads distinct, update dated passages and verify browser feedback|workspace.mjs, domain.mjs, public/app.js, policies.mjs, checks/|uncommitted|D-010|
+|Restore|Invalidate restored draft versions when the active policy changes|server.mjs, domain.mjs, workspace.test.mjs|uncommitted|D-011|
