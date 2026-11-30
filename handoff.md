@@ -35,3 +35,6 @@ GitHub's private main was verified at c64737ddb6fa765c28c07dd6ab11d779859889fd u
 
 ## Agent Instructions
 Read continuity documents and inspect Git before changing files. Keep provider prompts, process evidence, state files and keys out of Git. Keep UI repairs with the designated UI owner. Confirm the candidate against actual tests before reporting completion.
+
+## India candidate checkpoint
+The new India default uses SBI and LIC. Published main remains ab34c64c78485ce86fd9410c4f3f778d0243a0c6. Local code and browser checks passed. Host rollout and trusted ingress are recorded separately after verification.

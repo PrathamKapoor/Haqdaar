@@ -47,3 +47,27 @@ export const policies = {
     ...current['ca-heir-2026-11-30.v3'],id:'ca-heir-2026-11-30.v2',reviewedOn:undefined
   }
 };
+
+const licForms = 'https://www.licindia.in/en/web/guest/download-forms';
+const licRequirements = 'https://www.licindia.in/en/web/guest/claims-settlement-requirements';
+const licSources = [
+  {id:'lic-intimation',title:'LIC regular life policy death claim',url:licForms,locator:'Online Forms, Death Claims introduction',
+    detail:'The person entitled to the policy money should intimate the branch servicing the policy. LIC confirms entitlement independently from the bank.'},
+  {id:'lic-form-choice',title:'LIC default Form 3783 and optional Form 3783A',url:licForms,locator:'Death Claims items 1–2',
+    detail:'LIC lists Claim Form A 3783, with 3783A available if the policy has run at least three years from risk commencement.'},
+  {id:'lic-form-3783a',title:'LIC official Form 3783A',url:'https://www.licindia.in/documents/d/guest/3783-a-',locator:'Form number and claimant details, page 1',
+    detail:'Use the official form and confirm requirements with the servicing branch.'},
+  {id:'lic-death',title:'LIC certified death-register extract',url:licForms,locator:'Death Claims item 3',
+    detail:'This example supplies a fictitious certified extract from the death register for review. Document suitability does not establish receipt or acceptance.'},
+  {id:'lic-policy-document',title:'LIC original policy document and assignments',url:licForms,locator:'Death Claims item 4',
+    detail:'The original policy document and any deeds of assignment are separate requirements. The servicing branch may request additional documents according to policy status.'},
+  {id:'lic-conditions',title:'LIC claim requirements and policy status',url:licRequirements,locator:'Death claims, time from risk or revival and core documents',
+    detail:'Confirm policy status, time from risk or last revival, and assumptions that affect the branch requirements.'}
+];
+
+policies['lic-regular-death-2026-11-30.v1'] = {
+  id:'lic-regular-death-2026-11-30.v1',source:licForms,effectiveDate:null,reviewedOn:'2026-11-30',
+  scope:'Fictitious regular life policy in force, risk commenced 2 April 2020, death 19 November 2026, no revival or reinstatement. Form 3783A may be used in this scenario. Send real questions to the LIC servicing branch. SBI nomination does not establish LIC authority.',
+  ruleSources:licSources,
+  references:{death:['lic-death'],form:['lic-form-choice','lic-form-3783a','lic-conditions'],bond:['lic-policy-document'],authority:['lic-intimation','lic-conditions']}
+};

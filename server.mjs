@@ -1,10 +1,25 @@
 import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {createCase,snapshot,act,policyStamp} from './domain.mjs';
+import {createCase,snapshot,act,policyStamp,originalEvidenceId} from './domain.mjs';
 import {accessWorkspace,createWorkspace,joinWorkspace,pruneWorkspaces,scopedCase,workspaceAction,workspaceView,exportWorkspace,workspaces,workspaceSessions} from './workspace.mjs';
 import {openStateStore} from './state-store.mjs';
 const sessions=new Map();
+const configuredOrigin=process.env.HAQDAAR_PUBLIC_ORIGIN;
+const publicOrigin=configuredOrigin?new URL(configuredOrigin):null;
+if(publicOrigin && (publicOrigin.protocol!=='https:' || publicOrigin.origin!==configuredOrigin)){
+  throw new Error('HAQDAAR_PUBLIC_ORIGIN must be an exact HTTPS origin');
+}
+const publicPath=process.env.HAQDAAR_PUBLIC_PATH??'/';
+if (publicPath!=='/' && (!publicOrigin || !/^\/[a-z0-9-]+\/$/.test(publicPath))) {
+  throw new Error('HAQDAAR_PUBLIC_PATH must be a single HTTPS path prefix ending in /');
+}
+const cookieName=publicOrigin?'__Secure-haqdaar':'hq';
+const cookiePattern=new RegExp('(?:^|; )'+cookieName+'=([a-f0-9-]+)');
+const releaseSha=process.env.HAQDAAR_RELEASE_SHA;
+if(releaseSha && !/^[a-f0-9]{40}$/.test(releaseSha)){
+  throw new Error('HAQDAAR_RELEASE_SHA must be a full Git SHA');
+}
 const store=openStateStore(process.env.HAQDAAR_STATE_FILE,process.env.HAQDAAR_STATE_KEY);
 const previous=store?.read();
 let migrated=false;
@@ -40,24 +55,27 @@ const sessionLifetime=60*60*1000;
 const files={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css']};
 const server=http.createServer(async(req,res)=>{
   const send=(code,data,type='application/json')=>{
+    if(releaseSha) res.setHeader('X-Haqdaar-Release',releaseSha);
     res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
     res.end(type==='application/json'?JSON.stringify(data):data);
   };
   try{
     const path=req.url.split('?')[0];
     if(storageFault && path.startsWith('/api/')) return send(503,{error:'Local state unavailable. Check storage and restart.'});
-    if(req.headers.host!=='127.0.0.1:'+server.address().port) return send(403,{error:'Loopback host required'});
+    const expectedHost=publicOrigin?.host??'127.0.0.1:'+server.address().port;
+    if(req.headers.host!==expectedHost) return send(403,{error:'Host mismatch'});
     if(req.method==='GET' && Object.hasOwn(files,path)){
       const [file,type]=files[path];
       return send(200,await readFile(new URL('./public/'+file,import.meta.url)),type);
     }
-    const claimPath=path.match(/^\/api\/claims\/(sbi|california)$/);
-    if(!claimPath && !['/api/start','/api/case','/api/source/death-v1','/api/reply','/api/record','/api/ack','/api/workspace','/api/workspace/export'].includes(path)) return send(404,{error:'Unknown path'});
+    const claimPath=path.match(/^\/api\/claims\/(sbi|lic|california)$/);
+    const sourcePath=path.match(/^\/api\/source\/(death-v1|death-india-v1)$/);
+    if(!claimPath && !sourcePath && !['/api/start','/api/case','/api/reply','/api/record','/api/ack','/api/workspace','/api/workspace/export'].includes(path)) return send(404,{error:'Unknown path'});
     for(const [id,state] of sessions) if(state.expires<=Date.now()) sessions.delete(id);
     prune();
-    let token=(req.headers.cookie??'').match(/(?:^|; )hq=([a-f0-9-]+)/)?.[1];
+    let token=(req.headers.cookie??'').match(cookiePattern)?.[1];
     let scope=accessWorkspace(token);
-    const setToken=(value)=>res.setHeader('Set-Cookie','hq='+value+'; HttpOnly; SameSite=Strict; Max-Age=3600; Path=/');
+    const setToken=(value)=>res.setHeader('Set-Cookie',cookieName+'='+value+'; HttpOnly; SameSite=Strict; Max-Age=3600; Path='+publicPath+(publicOrigin?'; Secure':''));
     if (req.method==='GET' && (path==='/api/workspace' || path==='/api/workspace/export')) {
       if(!scope) return send(sessions.has(token)?403:401,{error:'Synthetic workspace access required'});
       if(path==='/api/workspace') return send(200,workspaceView(scope.state,scope.session));
@@ -65,11 +83,13 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Content-Disposition','attachment; filename="haqdaar-synthetic-workspace.json"');
       return send(200,exportWorkspace(scope.state));
     }
-    if(path==='/api/source/death-v1'){
+    if(sourcePath){
       if(req.method!=='GET') return send(405,{error:'Read only'});
       if(!scope && !sessions.has(token)) return send(401,{error:'Start a demo session'});
       if(scope && scope.session.role!=='owner') return send(403,{error:'Evidence original unavailable for this role'});
-      return send(200,await readFile(new URL('./fixtures/death-v1.png',import.meta.url)),'image/png');
+      const state=scope?.state??sessions.get(token);
+      if(sourcePath[1]!==originalEvidenceId(state)) return send(404,{error:'Evidence original unavailable for this case'});
+      return send(200,await readFile(new URL('./fixtures/'+sourcePath[1]+'.png',import.meta.url)),'image/png');
     }
     if(claimPath) {
       if(req.method!=='GET') return send(405,{error:'Read only'});
@@ -87,7 +107,9 @@ const server=http.createServer(async(req,res)=>{
       return sessions.has(token)?send(200,snapshot(sessions.get(token))):send(401,{error:'Start a demo session'});
     }
     if(req.method!=='POST'||path==='/api/case'||path==='/api/workspace/export') return send(405,{error:'Unsupported method'});
-    if(req.headers.origin && req.headers.origin!=='http://'+req.headers.host) return send(403,{error:'Origin mismatch'});
+    const origin=req.headers.origin;
+    const allowedOrigin=configuredOrigin??'http://'+expectedHost;
+    if((publicOrigin || origin!==undefined) && origin!==allowedOrigin) return send(403,{error:'Origin mismatch'});
     if(!req.headers['content-type']?.startsWith('application/json')) return send(415,{error:'JSON required'});
     let bytes=0;const chunks=[];
     for await(const chunk of req){bytes+=chunk.length;if(bytes>8192)return send(413,{error:'Body too large'});chunks.push(chunk);}
@@ -123,7 +145,7 @@ const server=http.createServer(async(req,res)=>{
       sessions.delete(token);
       if(sessions.size>=128) return send(429,{error:'Session capacity reached'});
       token=randomUUID();sessions.set(token,{...createCase(),expires:Date.now()+sessionLifetime});
-      res.setHeader('Set-Cookie','hq='+token+'; HttpOnly; SameSite=Strict; Max-Age=3600; Path=/');
+      setToken(token);
       return send(200,snapshot(sessions.get(token)));
     }
     if(!scope && !sessions.has(token)) return send(401,{error:'Start a demo session'});

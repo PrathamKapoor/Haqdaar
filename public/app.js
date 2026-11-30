@@ -5,6 +5,24 @@
   const $ = (sel) => document.querySelector(sel);
   const byId = (id) => document.getElementById(id);
 
+  // Ingress prefix: the directory this script was loaded from, e.g. "/haqdaar/" behind a reverse proxy
+  // that strips the prefix, or "/" when served standalone. Captured synchronously while this script runs.
+  const BASE_PATH = (() => {
+    const s = document.currentScript || document.querySelector('script[src$="app.js"]');
+    try {
+      const u = new URL(s && s.getAttribute('src') ? s.src : './', location.href);
+      if (u.origin !== location.origin) return '/';
+      const dir = u.pathname.replace(/[^/]*$/, '');
+      return dir.startsWith('/') ? dir : '/';
+    } catch { return '/'; }
+  })();
+  // Prefixes app-root paths ("/api/...") only. Fragments, relative and absolute/off-site URLs are unchanged.
+  function appUrl(path) {
+    const p = String(path);
+    if (!p.startsWith('/') || p.startsWith('//')) return p;
+    return BASE_PATH + p.slice(1);
+  }
+
   // Status labels describe the demo service's reconciliation, never an institution's confirmation.
   const STATUS = {
     supplied: { label: 'Already supplied', hint: 'Demo reconciliation: a revision is already on file', cls: 's-supplied' },
@@ -17,7 +35,7 @@
   const LEGACY_STORE_KEY = 'haqdaar-pending-v1';
   // Source caveats are built per claim from claim.effectiveDate and claim.scope (see sourceCaveat).
   const DATE_KINDS_NOTE = 'Check the dated passages in “Rule sources” and each item’s citations. A regulator applicability date, a bank revision date and a document revision date are different things; none of them is by itself the legal effective date.';
-  const NO_SEND = 'This text is fictitious. Do not send it to any bank, office or person.';
+  const NO_SEND = 'This text is fictitious. Do not send it to any bank, insurer, office or person.';
 
   const state = {
     data: null,
@@ -43,9 +61,28 @@
   };
 
   const WS_ROLES = { owner: 'Owner', helper: 'Helper (read-only case)', partner: 'Partner (disclosed submissions only)', admin: 'Admin' };
-  const FIXTURES = [['death-v1', 'Approved synthetic death record (death-v1)'], ['low-quality', 'Approved synthetic low-quality scan (low-quality)']];
+  // "death-v1" is the approved fixture alias for this case's original death record, whichever
+  // synthetic original the case service holds.
+  const FIXTURES = [['death-v1', 'Approved synthetic death record — case original (death-v1)'], ['low-quality', 'Approved synthetic low-quality scan (low-quality)']];
   const SUBJECTS = [['person-mira', 'Mira Rao (fictitious, deceased)'], ['person-tara', 'Tara Rao (fictitious, claimant)']];
-  const FALLBACK_CLAIMS = ['sbi', 'california'];
+  // Used only when the case itself is not loaded (e.g. partner/admin) and the workspace view supplies no
+  // claimIds. Any other claim, such as a legacy "california" claim, is listed only when the service returns it.
+  const FALLBACK_CLAIMS = ['sbi', 'lic'];
+  const FALLBACK_LABELS = { sbi: 'State Bank of India', lic: 'Life Insurance Corporation of India (LIC)' };
+  // Protected originals: only these exact service paths are ever linked.
+  const ORIGINAL_PATHS = new Set(['/api/source/death-v1', '/api/source/death-india-v1']);
+  // Neutral, claim-scoped context for the LIC claim only. It explains scope; it decides nothing.
+  const LIC_CLAIM_NOTE = 'This fictitious LIC policy claim is reconciled on its own. The SBI nomination in this case says nothing about who is entitled under the LIC policy, and the LIC servicing branch is a separate office from any SBI branch. This demo does not decide entitlement or any claim outcome, and nothing is sent to LIC.';
+  const LIC_ITEM_NOTES = {
+    death: 'A copy included in the SBI submission is not treated as supplied to LIC; each institution’s history is kept separately.',
+    form: 'Form 3783A is referenced only because this synthetic regular policy has run for more than three years since risk commenced and was never revived. A different policy history may call for a different form — check LIC’s official guidance.',
+    bond: 'Refers to the original policy document and any assignments, if there are any.',
+    authority: 'Left unresolved in this demo. Authority to receive the policy money is not decided here and is not inferred from the SBI nomination.'
+  };
+  function claimNote(claim) { return claim && String(claim.id) === 'lic' ? LIC_CLAIM_NOTE : null; }
+  function itemNote(claim, item) {
+    return claim && String(claim.id) === 'lic' && Object.hasOwn(LIC_ITEM_NOTES, String(item.id)) ? LIC_ITEM_NOTES[String(item.id)] : null;
+  }
   const LEAD_UNKNOWN = 'unknown';
   const LEAD_UNKNOWN_LABEL = 'Outside supported routes / manual review';
   const OCR_STATES = {
@@ -240,7 +277,7 @@
   async function api(method, path, body) {
     let res;
     try {
-      res = await fetch(path, {
+      res = await fetch(appUrl(path), {
         method,
         credentials: 'same-origin',
         cache: 'no-store',
@@ -894,7 +931,8 @@
           ' Statuses below are this demo’s reconciliation, not a confirmation from the institution.'),
         sectionApplicabilityText(claim)
           ? el('p', { class: 'small' }, el('strong', null, 'Dated statement (separate from the general effective date): '), sectionApplicabilityText(claim))
-          : null),
+          : null,
+        claimNote(claim) ? el('p', { class: 'notice warn claim-note' }, el('strong', null, 'Separate claim. '), claimNote(claim)) : null),
       renderRuleSources(claim),
       retiredClaims().has(String(claim.id))
         ? el('p', { class: 'notice error' }, 'This claim was retired in the synthetic workspace. No new reply can be prepared for it.')
@@ -1042,7 +1080,8 @@
             el('div', { class: 'item-meta' },
               el('span', { class: `badge ${st.cls}` }, st.label),
               el('span', { class: 'small' }, item.revision ? `Revision on file: ${item.revision}` : 'No revision on file'),
-              item.reason ? el('p', { class: 'reason' }, item.reason) : null),
+              item.reason ? el('p', { class: 'reason' }, item.reason) : null,
+              itemNote(claim, item) ? el('p', { class: 'reason small' }, itemNote(claim, item)) : null),
             el('details', { class: 'preview', id: detId, open: state.open.has(detId), ontoggle: (e) => toggleOpen(detId, e.currentTarget.open) },
               el('summary', { id: `${detId}-s` }, 'Exact evidence, manifest references and source',
                 el('span', { class: 'sr-only' }, ` for “${item.wording}”`)),
@@ -1131,6 +1170,7 @@
             el('span', { class: 'small' }, item.revision ? `Revision on file: ${item.revision}` : 'No revision on file'),
             el('span', { class: 'small' }, st.hint),
             item.reason ? el('p', { class: 'reason' }, item.reason) : null,
+            itemNote(claim, item) ? el('p', { class: 'reason small' }, itemNote(claim, item)) : null,
             checked && item.status === 'supplied' ? el('p', { class: 'reason' }, `Already supplied (revision ${item.revision || 'unknown'}). Including it again could create duplicate or conflicting copies.`) : null,
             checked && item.status === 'ready' ? el('p', { class: 'reason' }, 'Included as an attachment because you ticked it.') : null),
           el('details', { class: 'preview', id: detId, open: state.open.has(detId), ontoggle: (e) => toggleOpen(detId, e.currentTarget.open) },
@@ -1254,7 +1294,7 @@
     const ackSlot = state.pending[`ack:${claim.id}`];
     const box = el('section', { class: 'record', 'aria-labelledby': `recd-${claim.id}`, 'data-feature': 'F09' },
       el('h4', { id: `recd-${claim.id}` }, 'Simulated record'),
-      el('p', { class: 'small' }, 'Haqdaar never sends anything. Recording only logs a simulated submission inside this demo. The reply is fictitious — do not send it to any bank, office or person.'));
+      el('p', { class: 'small' }, 'Haqdaar never sends anything. Recording only logs a simulated submission inside this demo. The reply is fictitious — do not send it to any bank, insurer, office or person.'));
 
     if (recSlot) {
       const wording = recSlot.items.map((id) => (claim.items.find((i) => i.id === id) || { wording: id }).wording);
@@ -1362,7 +1402,8 @@
     const s = String(v);
     if (s === LEAD_UNKNOWN) return LEAD_UNKNOWN_LABEL;
     const c = state.data && state.data.claims.find((x) => String(x.id) === s);
-    return c ? `${c.institution} (${s})` : s;
+    if (c) return `${c.institution} (${s})`;
+    return Object.hasOwn(FALLBACK_LABELS, s) ? `${FALLBACK_LABELS[s]} (${s})` : s;
   }
 
   function scopeText(claim) {
@@ -1498,11 +1539,14 @@
     add(ws.claim && typeof ws.claim === 'object' ? ws.claim.id : ws.claim);
     asList(ws.leads).forEach((l) => add(l && (l.route ?? l.claim)));
     asList(ws.disclosures).forEach((x) => add(x && x.claim));
-    FALLBACK_CLAIMS.forEach(add);
-    return ids.map((id) => {
-      const c = state.data && state.data.claims.find((x) => x.id === id);
-      return [id, c ? `${c.institution} (${id})` : id];
-    });
+    asList(ws.retired).forEach((x) => add(x && typeof x === 'object' ? (x.claim ?? x.id) : x));
+    // With a loaded case its own claims are authoritative; fallbacks apply only without one. The
+    // workspace's own claimIds (which include legacy persisted claims) are preferred over the fixed list.
+    if (!state.data) {
+      const wsIds = Array.isArray(ws.claimIds) ? ws.claimIds.map(idOf).filter((x) => x !== null && x !== undefined && x !== '') : [];
+      (wsIds.length ? wsIds : FALLBACK_CLAIMS).forEach(add);
+    }
+    return ids.map((id) => [id, claimLabel(id)]);
   }
 
   function submissionOptions(claimId) {
@@ -1682,7 +1726,7 @@
         wsForm('ws-extract', 'Run synthetic OCR extraction', [selectField('ws-extract-fixture', 'Approved fixture', FIXTURES, 'extractFixture', 'Only the approved synthetic fixtures can be extracted. There is no upload.')],
           'Extract', () => wsAct('extract', { fixture: state.wsForm.extractFixture })),
         wsForm('ws-correct', 'Correct the death record subject', [selectField('ws-correct-subject', 'Subject', SUBJECTS, 'correctSubject')],
-          'Record correction', () => wsAct('correct', { fixture: 'death-v1', subject: state.wsForm.correctSubject }), { help: 'Applies to the approved fixture death-v1 only.' }),
+          'Record correction', () => wsAct('correct', { fixture: 'death-v1', subject: state.wsForm.correctSubject }), { help: 'Applies to the approved fixture death-v1 only (the alias for this case’s original death record).' }),
         wsForm('ws-amend', 'Amend SBI authority item', [], 'Record amendment',
           () => wsAct('amend', { claim: 'sbi', item: 'authority' }), { help: 'Amends the “authority” requirement on the SBI claim. Any prepared draft for an older case version is cleared.' }));
 
@@ -1700,7 +1744,7 @@
           el('button', { type: 'button', class: 'btn secondary small-btn', id: 'ws-checkpoint-btn', disabled: busy, onclick: () => wsAct('checkpoint', {}) }, 'Save checkpoint'),
           el('button', { type: 'button', class: 'btn ghost small-btn', id: 'ws-restore-btn', disabled: busy || !ws.checkpoint,
             onclick: () => { if (window.confirm('Restore the saved checkpoint? Lead routes return to their saved state. Filing history (simulated submissions and receipts), member access and disclosures are kept as they are now. Any prepared draft for an older case version is cleared.')) wsAct('restore', {}); } }, 'Restore checkpoint'),
-          el('a', { class: 'btn ghost small-btn', id: 'ws-export-link', href: '/api/workspace/export', download: 'SYNTHETIC-haqdaar-workspace-export.json' }, 'Export (synthetic JSON)'),
+          el('a', { class: 'btn ghost small-btn', id: 'ws-export-link', href: appUrl('/api/workspace/export'), download: 'SYNTHETIC-haqdaar-workspace-export.json' }, 'Export (synthetic JSON)'),
           el('button', { type: 'button', class: 'btn ghost small-btn danger', id: 'ws-delete-btn', disabled: busy,
             onclick: () => { if (window.confirm('Delete this synthetic workspace for every participant? This cannot be undone.')) wsAct('delete', {}); } }, 'Delete workspace')),
         el('p', { class: 'small' }, 'A checkpoint saves the current lead routes. Restoring brings back those saved leads only; filing history (simulated submissions and receipts), member access and disclosures are preserved.'),
@@ -1768,8 +1812,9 @@
         el('h3', { id: `evt-${e.id}` }, e.title),
         el('p', { class: 'small' }, 'Subject: ', subjectLabel(e.subject), ' · Evidence ID ', mono(e.id)),
         el('blockquote', null, e.text),
-        e.sourcePath === '/api/source/death-v1' && canAct()
-          ? el('p', { class: 'small' }, el('a', { href: '/api/source/death-v1', target: '_blank', rel: 'noopener noreferrer' }, 'Open protected original (PNG)'))
+        typeof e.sourcePath === 'string' && ORIGINAL_PATHS.has(e.sourcePath) && canAct()
+          ? el('p', { class: 'small' }, el('a', { href: appUrl(e.sourcePath), target: '_blank', rel: 'noopener noreferrer' }, 'Open protected original (PNG)',
+            el('span', { class: 'sr-only' }, ` for ${e.title}`)))
           : null,
         el('p', { class: 'small' }, el('a', { href: '#claim-panel', onclick: () => setTimeout(() => focusEl('claim-panel'), 0) }, 'Back to claims')),
         el('p', { class: 'stamp', 'aria-hidden': 'true' }, 'SPECIMEN · FICTITIOUS')))
@@ -1790,6 +1835,12 @@
   document.addEventListener('focusin', (e) => { state.lastFocus = (e.target && e.target.id) || null; });
 
   document.addEventListener('DOMContentLoaded', async () => {
+    const accessHint = byId('access-hint');
+    if (accessHint) {
+      accessHint.replaceChildren('Access: this copy is served at ', mono(BASE_PATH),
+        BASE_PATH === '/' ? ' (the site root).' : ' (an ingress path).',
+        ' Open it only at the address you were given; its session, API, protected originals and export stay under that path. All data is synthetic — do not enter any real personal data.');
+    }
     $('#start-btn').addEventListener('click', start);
     $('#restart-btn').addEventListener('click', () => {
       const msg = state.ws

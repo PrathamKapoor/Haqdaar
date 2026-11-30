@@ -69,3 +69,17 @@ On a rejected action the route returns a structured error. A storage write fault
 |Notice provenance and feedback|Keep notice and manual leads distinct, update dated passages and verify browser feedback|workspace.mjs, domain.mjs, public/app.js, policies.mjs, checks/|bacd7a5b819d8d98f3bb29b48c6cc06819068046|D-010|
 |Restore|Invalidate restored draft versions when the active policy changes|server.mjs, domain.mjs, workspace.test.mjs|11f3e5a9b0774972a0cab4be217c4fea6e368557|D-011|
 |Local release evidence|Record exact tested candidate, output artifacts and open external gates|verification.md, judge.md, delivery.md, operations.md, handoff.md|documentation checkpoint|D-012|
+
+## 6. India fixture and HTTPS boundary
+    http.createServer callback       server.mjs        validate Host and mutation Origin
+    ├─ createCase()                   domain.mjs        select India fixture for a fresh session
+    ├─ originalEvidenceId()           domain.mjs        restrict original to the selected case
+    ├─ snapshot()                     domain.mjs        use India routes or unchanged legacy routes
+    │  └─ reconcile()                 domain.mjs        compare exact revision, certification and recipient
+    └─ setToken()                     server.mjs        set the scoped session cookie
+
+## Changes in this session (India release)
+|Area|Change|Files|Commit|Decision|
+|---|---|---|---|---|
+|India fixture|SBI and LIC journey with separate legacy data|domain.mjs, policies.mjs, workspace.mjs, fixtures/, public/, checks/, benchmark-data/|uncommitted|D-013|
+|Ingress|Exact optional HTTPS origin and scoped cookie|server.mjs, public/, india.test.mjs, contract.md, operations.md|uncommitted|D-014|

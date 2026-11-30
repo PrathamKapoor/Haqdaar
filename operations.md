@@ -2,7 +2,7 @@
 The local candidate serves synthetic fixtures only. Its in-memory store is process-scoped. Only one Node process may own a session. Scaling the server across workers requires shared storage and a different session design.
 
 ## Judge walkthrough
-Open the local URL in README.md, start the Rao fixture, and open the first SBI request. Read its wording, linked death record, prior submission reference and official guidance. Compare the missing signed application, unresolved authority and available identification. Select reply items, inspect the exact text, download it, confirm review, and record the simulated submission and receipt. Switch to California and inspect the death record again. It belongs to the same person but has a separate submission history.
+Open the local URL in README.md, start the Rao fixture, and open the first SBI request. Read its wording, linked death record, prior submission reference and official guidance. Compare the missing signed application, unresolved authority and available identification. Select reply items, inspect the exact text, download it, confirm review, and record the simulated submission and receipt. Switch to LIC and inspect the death record again. It belongs to the same person but has a separate submission history.
 
 ## Reproduction
 Run node --test contract.test.mjs, node benchmark.mjs and node ocr.mjs. The browser check uses Python Playwright 1.62.0 and its Chromium runtime. Install that exact test dependency and run playwright install chromium, then python checks/browser.py from the project root. It launches a separate ephemeral-port server, checks download contents and removes its temporary screenshots when finished.
@@ -23,7 +23,7 @@ For a test restore, create an isolated private folder, stop its local server, co
 The owner can checkpoint and restore the case's workspace annotations through POST /api/workspace. Restore verifies the checkpoint digest and preserves membership, recipient histories, decisions, and withdrawn disclosures. The active workspace and its case-specific evidence derivatives are deleted together. The two immutable training fixtures are application assets. Active cases and sessions expire after one hour and are pruned by the server on request. There is no real-data retention or cloud restore certification.
 
 ## Additional local commands
-- node --test contract.test.mjs policies.test.mjs workspace.test.mjs
+- node --test contract.test.mjs policies.test.mjs workspace.test.mjs india.test.mjs
 - node benchmark.mjs
 - python checks/browser.py
 - python checks/accessibility.py
@@ -34,3 +34,8 @@ The owner can checkpoint and restore the case's workspace annotations through PO
 The recording check uses Python Playwright 1.62.0, Chromium and the FFmpeg bundled by the Playwright browser installation. It verifies the recorded duration and decodes a late frame. Use a clean output directory. Full screen-reader speech validation needs a manual Windows desktop walkthrough.
 
 For a local rollback drill use git worktree add --detach .worktrees/local-baseline c64737ddb6fa765c28c07dd6ab11d779859889fd and run node --test contract.test.mjs in that isolated worktree. Use a separate port and a fresh state path if you start the earlier server. Preserve the current encrypted state and its key separately. Never run an earlier server against active workspace state. The baseline guest flow uses its own ephemeral sessions.
+
+## Existing-host rollout
+Run server.mjs from a versioned release under a dedicated non-login service user. Bind only 127.0.0.1. Keep public synthetic sessions ephemeral and independent from private workspace stores. The SSL proxy may strip a dedicated path prefix while preserving Host and mutation Origin. HAQDAAR_PUBLIC_ORIGIN and HAQDAAR_PUBLIC_PATH set the exact allowed HTTPS origin and cookie scope. Browser API and asset URLs follow the script path. Bound ingress and do not cache sessions, evidence or mutations.
+
+Validate TLS and record existing proxy state before any change. A first installation rollback stops the staged service and removes its new route if one was enabled. Check unrelated routes and listeners, then restart the verified candidate and run the same smoke checks.

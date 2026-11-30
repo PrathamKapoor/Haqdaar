@@ -1,12 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { createCase, snapshot } from './domain.mjs';
+import { caseRoutes, createCase, originalEvidenceId, snapshot } from './domain.mjs';
 import { extractFixture } from './ocr.mjs';
 
 export const workspaces = new Map();
 export const workspaceSessions = new Map();
 const duration = 60 * 60 * 1000;
 const inviteDuration = 15 * 60 * 1000;
-const routes = ['sbi', 'california'];
 const memberRoles = ['helper', 'partner', 'admin'];
 const ownerActions = ['invite','revoke','lead','extract','correct','amend','disclose','withdraw','delete','checkpoint','restore'];
 
@@ -63,7 +62,7 @@ export function accessWorkspace(token) {
 }
 
 function manifest(state, claim, submission) {
-  const event = routes.includes(claim) && state.history[claim].find(entry => entry.kind === 'submission' && entry.reference === submission);
+  const event = caseRoutes(state).includes(claim) && state.history[claim].find(entry => entry.kind === 'submission' && entry.reference === submission);
   if (!event) fail(404, 'Submission unavailable');
   return event;
 }
@@ -80,7 +79,7 @@ export function workspaceView(state, session) {
   });
   const owner = role === 'owner';
   return {
-    role, caseId:state.id, version:state.version, claim:claim??null,
+    role, caseId:state.id, version:state.version, claim:claim??null, claimIds:claim?[claim]:caseRoutes(state),
     leads:owner || role === 'helper' ? state.leads : [],
     invites:owner ? state.members.map(({code,...member})=>({...member,pending:!!code && member.expires>Date.now()})) : [],
     disclosures, decisions:owner ? state.decisions : state.decisions.filter(item=>disclosures.some(entry=>entry.claim===item.claim && entry.submission===item.submission)),
@@ -116,7 +115,7 @@ export function exportWorkspace(state) {
 }
 
 function invite(state, input) {
-  if (!memberRoles.includes(input.role) || ((input.role === 'partner' || input.claim !== undefined) && !routes.includes(input.claim))) fail(400, 'Invalid invitation scope');
+  if (!memberRoles.includes(input.role) || ((input.role === 'partner' || input.claim !== undefined) && !caseRoutes(state).includes(input.claim))) fail(400, 'Invalid invitation scope');
   if (state.members.length >= 24) fail(429, 'Membership capacity reached');
   const member = {id:randomUUID(),code:randomUUID(),role:input.role,expires:Date.now()+inviteDuration};
   if (input.claim) member.claim=input.claim;
@@ -180,7 +179,7 @@ export async function workspaceAction(state,session,input) {
       case 'revoke': revoke(state,input); break;
       case 'lead': {
         const origin=input.origin??'manual';
-        if (!['manual','notice'].includes(origin) || ![...routes,'unknown'].includes(input.route) ||
+        if (!['manual','notice'].includes(origin) || ![...caseRoutes(state),'unknown'].includes(input.route) ||
           (origin==='notice' && input.route!=='sbi')) fail(400, 'Unknown synthetic lead source');
         const existing=state.leads.filter(lead=>lead.route===input.route);
         const provenance=origin==='notice'?'approved synthetic notice':'synthetic manual lead';
@@ -195,7 +194,8 @@ export async function workspaceAction(state,session,input) {
       case 'extract': {
         if (!['death-v1','low-quality'].includes(input.fixture)) fail(400, 'Unsupported synthetic input');
         if (state.observations[input.fixture]) fail(409, 'Observation already recorded');
-        const observation=await extractFixture(undefined,input.fixture);
+        const fixture=input.fixture==='death-v1'?originalEvidenceId(state):input.fixture;
+        const observation=await extractFixture(undefined,fixture);
         if (workspaces.get(state.id)!==state || state.expires<=Date.now()) fail(401, 'Workspace no longer available');
         if (state.version!==version) fail(409, 'Case changed during extraction. Retry review.');
         state.observations[input.fixture]=observation;
@@ -206,10 +206,10 @@ export async function workspaceAction(state,session,input) {
         if (input.fixture!=='death-v1' || !['person-mira','person-tara'].includes(input.subject)) fail(400, 'Unknown synthetic source or subject');
         if (!state.observations[input.fixture]) fail(409, 'Review the source first');
         if (state.evidenceRevisions.at(-1)?.subject===input.subject) fail(409, 'Same subject already reviewed');
-        const original = snapshot(state).evidence.find(doc=>doc.id==='death-v1');
+        const original = snapshot(state).evidence.find(doc=>doc.id===originalEvidenceId(state));
         const observation=state.observations[input.fixture];
         state.evidenceRevisions.push({
-          ...original,id:'death-v'+(state.evidenceRevisions.length+2),subject:input.subject,
+          ...original,id:original.id.replace(/1$/,'')+(state.evidenceRevisions.length+2),subject:input.subject,
           review:input.subject===original.subject?'reviewed':'disputed',supersedes:state.evidenceRevisions.at(-1)?.id??original.id,
           provenance:{revision:original.id,sha256:observation.sha256,page:observation.page,region:observation.words.map(word=>word.box),method:'synthetic subject review'}
         });
@@ -224,7 +224,7 @@ export async function workspaceAction(state,session,input) {
       case 'withdraw': setDisclosure(state,input,false); break;
       case 'review': review(state,session,input); break;
       case 'retire':
-        if (!routes.includes(input.claim)) fail(400, 'Unknown route');
+        if (!caseRoutes(state).includes(input.claim)) fail(400, 'Unknown route');
         if (session.claim && session.claim!==input.claim) fail(403, 'Policy administration scope denied');
         if (state.retired.includes(input.claim)) fail(409, 'Route already retired');
         state.retired.push(input.claim);

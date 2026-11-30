@@ -106,3 +106,19 @@ Why: The final clone passed eleven tests and a 22.76-second recording played to 
 Alternatives considered: Reporting confirmation based on review launches would overstate the evidence.
 Consequences: New commits are available for local release review under the project publication gate.
 Files: verification.md, delivery.md, judge.md, operations.md, decisions.md, flow.md, handoff.md
+D-013: Add an India judge fixture and preserve legacy claims
+Date / phase / commit: 2026-11-30, India release, uncommitted
+Context: The judge experience required SBI and LIC with separately tracked submissions.
+Decision: Add a certified-extract synthetic source and a narrow LIC regular-life policy. Keep prior California data, IDs and receipts separate.
+Why: The setup has no revival and ran over three years, so LIC permits Form 3783A. Tests cover immutable history, restored legacy state, scoped evidence and receiver-specific retries.
+Alternatives considered: Reusing California IDs or the separate client-side simulator would break existing records or bypass backend verification.
+Consequences: Live policy eligibility and acceptance remain with LIC.
+Files: domain.mjs, policies.mjs, workspace.mjs, server.mjs, ocr.mjs, fixtures/death-india-v1.png, infra/handler.mjs, public/, checks/, india.test.mjs, contract.test.mjs, policies.test.mjs, workspace.test.mjs, benchmark-india.mjs, benchmark-data/, contract.md, README.md, operations.md, judge.md, delivery.md, handoff.md, flow.md
+D-014: Keep an exact optional HTTPS request boundary
+Date / phase / commit: 2026-11-30, India release, uncommitted
+Context: A reverse proxy would otherwise violate the local Host and Origin contract.
+Decision: Require exact public Host and mutation Origin when configured. Use a Secure path-scoped cookie and keep the listener on loopback.
+Why: Raw HTTP tests cover foreign Host, missing or wrong Origin, and valid Secure-cookie responses.
+Alternatives considered: Trusting forwarded headers or disabling checks would weaken isolation.
+Consequences: Public routing requires a trusted and validated ingress. Loopback defaults continue to work.
+Files: server.mjs, public/app.js, public/index.html, india.test.mjs, contract.md, operations.md, flow.md, handoff.md

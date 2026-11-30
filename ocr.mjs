@@ -4,8 +4,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 
-export async function extractFixture(executable=process.env.TESSERACT_BIN || 'tesseract',fixture='death-v1'){
-  const file={'death-v1':'death-v1.png','low-quality':'death-low-quality.png'}[fixture];
+export async function extractFixture(executable=process.env.TESSERACT_BIN || 'tesseract',fixture='death-india-v1'){
+  const file={'death-v1':'death-v1.png','death-india-v1':'death-india-v1.png','low-quality':'death-low-quality.png'}[fixture];
   if (!file) throw new RangeError('Unsupported synthetic fixture');
   const path=fileURLToPath(new URL('./fixtures/'+file,import.meta.url));
   const digest=createHash('sha256').update(await readFile(path)).digest('hex');

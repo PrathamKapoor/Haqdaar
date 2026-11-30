@@ -26,3 +26,10 @@ All writes other than join carry {version,key}. Workspaces are bound to opaque c
 Direct claim view: GET /api/claims/sbi or /api/claims/california returns one visible claim and case version. It denies inaccessible roles or a claim outside the helper's assigned scope. The original source link and role-controlled briefing remain separate from a claim submission.
 
 The owner can record a lead inferred from the approved SBI notice using the lead action with route sbi and origin notice. The lead includes a notice locator and remains unconfirmed. A second lead from a different origin is retained with a possible duplicate marker. No registry access is implied.
+
+## India judge release
+New Rao cases use the india-v1 fixture with SBI and LIC. SBI begins with a synthetic prior submission of death-india-v1. The same file represents a fictitious certified extract from the death register and may be considered separately by LIC. The LIC fixture represents a regular life policy in force without revival and over three years from risk. Form 3783A may be used. The original policy document is missing and claimant capacity remains unresolved. Real questions belong at the LIC servicing branch.
+
+The death-v1 OCR selector is an alias for the current case original. Source routes expose the exact revision. Saved legacy cases keep their fixture, case and route IDs, receipts and policy snapshots. Restoring a prior policy stamp advances the case version.
+
+HAQDAAR_PUBLIC_ORIGIN enables only one exact HTTPS origin. HAQDAAR_PUBLIC_PATH optionally scopes the session cookie and UI to a trailing-slash ingress path. The proxy strips the path prefix on upstream requests and preserves Host and Origin. In public mode mutations require Origin. Forwarded headers are ignored. Session cookies use Secure, HttpOnly and SameSite=Strict. HAQDAAR_RELEASE_SHA exposes the executable build identifier in the response header.

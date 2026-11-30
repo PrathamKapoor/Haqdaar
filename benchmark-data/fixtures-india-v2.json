@@ -1,0 +1,273 @@
+{
+  "version": "rao-india-fixtures-v2",
+  "cases": [
+    {
+      "institution": "sbi",
+      "request": {
+        "id": "IN01",
+        "wording": "Earlier identical extract",
+        "type": "death",
+        "subject": "mira"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "death-india-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "institution": "sbi",
+      "request": {
+        "id": "IN02",
+        "wording": "Missing Annex I-A signed application",
+        "type": "form",
+        "subject": "tara"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "death-india-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "institution": "sbi",
+      "request": {
+        "id": "IN03",
+        "wording": "Unclear capacity"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "death-india-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "institution": "sbi",
+      "request": {
+        "id": "IN04",
+        "wording": "Claimant identity",
+        "type": "identity",
+        "subject": "tara"
+      },
+      "documents": [
+        {
+          "id": "identity-v1",
+          "type": "identity",
+          "subject": "tara",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "death-india-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN05",
+        "wording": "Same certified extract, no LIC submission",
+        "type": "death",
+        "subject": "mira",
+        "requiredKind": "certified-death-register-extract"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN06",
+        "wording": "Missing eligible Form 3783A",
+        "type": "lic-form",
+        "subject": "tara"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN07",
+        "wording": "Missing original policy document",
+        "type": "lic-policy",
+        "subject": "mira"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN08",
+        "wording": "Claimant authority unresolved"
+      },
+      "documents": [
+        {
+          "id": "identity-v1",
+          "type": "identity",
+          "subject": "tara",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN09",
+        "wording": "Certification unclear",
+        "type": "death",
+        "subject": "mira",
+        "requiredKind": "certified-death-register-extract"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN10",
+        "wording": "Extract refers to another person",
+        "type": "death",
+        "subject": "mira",
+        "requiredKind": "certified-death-register-extract"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "another-subject",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": []
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN11",
+        "wording": "Same revision in prior LIC submission",
+        "type": "death",
+        "subject": "mira",
+        "requiredKind": "certified-death-register-extract"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "submission",
+          "revisions": [
+            "death-india-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "institution": "lic",
+      "request": {
+        "id": "IN12",
+        "wording": "Receipt alone has no evidence manifest",
+        "type": "death",
+        "subject": "mira",
+        "requiredKind": "certified-death-register-extract"
+      },
+      "documents": [
+        {
+          "id": "death-india-v1",
+          "type": "death",
+          "subject": "mira",
+          "review": "reviewed",
+          "documentKind": "certified-death-register-extract"
+        }
+      ],
+      "recipientEvents": [
+        {
+          "kind": "receipt",
+          "revisions": [
+            "death-india-v1"
+          ]
+        }
+      ]
+    }
+  ]
+}

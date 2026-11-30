@@ -25,9 +25,9 @@ test('workspace enforces case/role scope, immutable corrections and revocation',
   const helper=await call('workspace',{action:'join',code:invite.data.code});
   assert.equal(helper.status,200);
   assert.equal((await call('claims/sbi',undefined,helper.cookie)).status,200);
-  assert.equal((await call('claims/california',undefined,helper.cookie)).status,404);
+  assert.equal((await call('claims/lic',undefined,helper.cookie)).status,404);
   assert.equal((await call('workspace',{action:'join',code:invite.data.code})).status,404);
-  assert.equal((await call('source/death-v1',undefined,helper.cookie)).status,403);
+  assert.equal((await call('source/death-india-v1',undefined,helper.cookie)).status,403);
   assert.equal((await call('workspace/export',undefined,helper.cookie)).status,403);
   assert.equal((await call('record',{version,claim:'sbi',items:['death'],key:'blocked'},helper.cookie)).status,403);
   const death=(await call('case',undefined,owner.cookie)).data.claims[0].events[0];
@@ -68,7 +68,7 @@ test('encrypted local state survives restart and deletion survives restore of se
   async function op(action,version,args={}){
     return fetch(base+'/api/workspace',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({action,version,key:action,...args})});
   }
-  assert.equal((await op('lead',1,{route:'california'})).status,200);
+  assert.equal((await op('lead',1,{route:'lic'})).status,200);
   const bytes=await readFile(env.HAQDAAR_STATE_FILE);
   assert.equal(bytes.includes(Buffer.from(cookie.slice(3))),false);
   assert.equal(bytes.includes(Buffer.from('Rao')),false);
@@ -86,7 +86,7 @@ test('encrypted local state survives restart and deletion survives restore of se
   const replay=await fetch(base+'/api/workspace',{headers:{cookie}});
   assert.equal(replay.status,200);
   const recovered=await replay.json();
-  assert.deepEqual(recovered.leads,[{route:'california',provenance:'synthetic manual lead',status:'unconfirmed'}]);
+  assert.deepEqual(recovered.leads,[{route:'lic',provenance:'synthetic manual lead',status:'unconfirmed'}]);
   assert.equal(recovered.version,3);
   const stale=await fetch(base+'/api/reply',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({claim:'sbi',items:['death'],version:2})});
   assert.equal(stale.status,409);
@@ -112,7 +112,7 @@ test('sandbox disclosure preserves recipient scope and a restore cannot reactiva
  const checkpoint=await command('checkpoint');
  assert.equal(checkpoint.checkpoint,true);
  assert.equal(workspaceView(state,reviewer).disclosures[0].reference,submission);
- await assert.rejects(command('review',{claim:'california',submission,outcome:'reviewed'},reviewer),{status:403});
+ await assert.rejects(command('review',{claim:'lic',submission,outcome:'reviewed'},reviewer),{status:403});
  await command('review',{claim:'sbi',submission,outcome:'reviewed'},reviewer);
  assert.equal(state.history.sbi.length,1);
  await command('lead',{route:'unknown'});
@@ -125,7 +125,7 @@ test('sandbox disclosure preserves recipient scope and a restore cannot reactiva
  assert.throws(()=>act(state,'reply',{claim:'sbi',version:state.version,items:['death']}),{status:409});
  assert.equal(state.history.sbi[0].reference,submission);
  const other=createWorkspace();
- await assert.rejects(workspaceAction(other.state,accessWorkspace(other.token).session,{action:'disclose',version:1,key:'foreign',claim:'california',submission}),{status:404});
+ await assert.rejects(workspaceAction(other.state,accessWorkspace(other.token).session,{action:'disclose',version:1,key:'foreign',claim:'lic',submission}),{status:404});
  pruneWorkspaces(Date.now()+2*60*60*1000);
  assert.equal(accessWorkspace(token),null);
  assert.equal(accessWorkspace(other.token),null);
@@ -142,9 +142,9 @@ test('source workflow rejects unsupported and repeated fixtures and preserves th
  await assert.rejects(op('extract',{fixture:'death-v1'},'repeat'),{status:409});
  await op('correct',{fixture:'death-v1',subject:'person-mira'},'review');
  const before=snapshot(state);
- assert.equal(before.claims[0].items.find(item=>item.id==='death').revision,'death-v2');
+ assert.equal(before.claims[0].items.find(item=>item.id==='death').revision,'death-india-v2');
  assert.equal(before.claims[0].items.find(item=>item.id==='death').status,'ready');
- assert.deepEqual(before.claims[0].events[0].revisions,['death-v1']);
+ assert.deepEqual(before.claims[0].events[0].revisions,['death-india-v1']);
  const original=before.claims[0].items.find(item=>item.id==='authority').wording;
  await op('amend',{claim:'sbi',item:'authority'},'amend');
  const updated=snapshot(state).claims[0].items.find(item=>item.id==='authority');
@@ -167,5 +167,5 @@ test('notice-derived leads retain their origin and flag a possible duplicate wit
  assert.equal(found.possibleDuplicate,true);
  assert.equal(found.sourceNotice.claim,'sbi');
  assert.equal(found.sourceNotice.id,'SYN-SBI-FOLLOWUP-001');
- await assert.rejects(lead('california','notice','wrong'),{status:400});
+ await assert.rejects(lead('lic','notice','wrong'),{status:400});
 });

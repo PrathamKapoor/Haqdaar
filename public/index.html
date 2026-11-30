@@ -6,14 +6,14 @@
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
   <title>Haqdaar — synthetic claims demonstration</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
 
   <div class="banner" role="note">
-    <strong>Synthetic demonstration.</strong> Every person, claim and document here is fictitious. Nothing is sent to any bank or government office.
+    <strong>Synthetic demonstration.</strong> Every person, claim and document here is fictitious. Nothing is sent to any bank, insurer or government office. <strong>Do not enter real data:</strong> no real names, identifiers, documents or account details.
   </div>
 
   <header class="top">
@@ -38,7 +38,8 @@
         <li><span>Record</span> a simulated submission. Nothing is sent anywhere.</li>
         <li><span>Receipt</span>: record a simulated receipt for the latest submission.</li>
       </ol>
-      <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
+      <p class="small">No identifiers or personal details are asked for. The prepared text is fictitious: do not send it to any bank, insurer, office or person. Starting creates an isolated demo session in this browser; starting again resets it.</p>
+      <p id="access-hint" class="small">Access: open this demo only at the address you were given. Its session, API, protected originals and export all stay under that same address.</p>
       <noscript><p class="alert">This demo needs JavaScript to load the synthetic case.</p></noscript>
       <button type="button" id="start-btn" class="btn primary">Start synthetic demo</button>
 
@@ -107,6 +108,7 @@
         <li>All data is synthetic. Mira Rao and Tara Rao are fictitious; any resemblance to real people is coincidental.</li>
         <li>Policy pack reviewed 2026-11-29. Applicability is limited to the examples shown, and effective dates of the underlying rules are unknown.</li>
         <li>This is not legal or financial advice. Always confirm requirements with the institution using its official guidance.</li>
+        <li>Each institution’s claim is reconciled separately. A nomination recorded with one institution is not used to decide entitlement with another, and the demo does not decide who is entitled or what any claim’s outcome will be.</li>
         <li>No live submission happens. “Record simulated submission” and “Record simulated receipt” only log simulated events inside this demo. Do not send the downloaded text to anyone.</li>
         <li>A receipt is tied to the submission it names; only a receipt for the latest submission completes a claim’s cycle.</li>
         <li>An unconfirmed submission or receipt can be retried, even after reloading this tab: the identical request and key are resent, so it cannot be recorded twice. Closing the tab or restarting the demo discards it.</li>
@@ -118,7 +120,7 @@
   </main>
 
   <footer class="wrap foot">
-    <p>Haqdaar synthetic demonstration · no real inputs · loopback only</p>
+    <p>Haqdaar synthetic demonstration · fictitious data only · do not enter real personal data</p>
   </footer>
 </body>
 </html>

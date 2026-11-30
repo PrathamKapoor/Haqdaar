@@ -30,12 +30,15 @@ with subprocess.Popen(
         expect(helper.locator("#ws-panel")).to_be_visible()
         expect(helper.locator("#claim-panel")).to_be_visible()
         expect(helper.locator("#prepare-btn")).to_have_count(0)
-        assert helper.request.get(url + "/api/source/death-v1").status == 403
+        assert helper.request.get(url + "/api/source/death-india-v1").status == 403
         owner.locator("#ws-extract-btn").click()
         expect(owner.locator("#ws-body").get_by_text("Manual review required.", exact=False).first).to_be_visible()
         owner.locator("#ws-correct-subject").select_option("person-tara")
         owner.locator("#ws-correct-btn").click()
         expect(owner.locator("#ws-body").get_by_text("Correction recorded", exact=False)).to_be_visible()
+        after_correction=owner.request.get(url+"/api/case").json()
+        assert [next(item for item in claim["items"] if item["id"]=="death")["status"] for claim in after_correction["claims"]]==["clarify","clarify"]
+        assert after_correction["claims"][1]["events"] == []
         owner.locator("#ws-revoke-0").click()
         expect(owner.locator("#ws-body").get_by_text("Member revoked.", exact=True)).to_be_visible()
         assert helper.request.get(url + "/api/case").status == 401
@@ -43,8 +46,8 @@ with subprocess.Popen(
             owner.locator("#ws-export-link").click()
         data = json.loads(item.value.path().read_text())
         assert data["format"] == "haqdaar-local-synthetic-v1"
-        assert data["history"]["sbi"][0]["revisions"] == ["death-v1"]
-        assert data["evidenceRevisions"][0]["supersedes"] == "death-v1"
+        assert data["history"]["sbi"][0]["revisions"] == ["death-india-v1"]
+        assert data["evidenceRevisions"][0]["supersedes"] == "death-india-v1"
         assert code not in json.dumps(data)
         owner.locator("#ws-delete-btn").click()
         expect(owner.locator("#ws-start-btn")).to_be_visible()

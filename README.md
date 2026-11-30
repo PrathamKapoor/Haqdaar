@@ -4,7 +4,7 @@ Run the synthetic Rao family case locally with Node.js 24.19.0. No application p
     node --test contract.test.mjs
     node server.mjs
 
-Open http://127.0.0.1:4173 and start the synthetic demo. Review each line of the SBI notice, compare its evidence revision with the prior submission and select the items to include. Prepare and download the text reply. Record a simulated submission and receipt. Switch to California to see the same family evidence against a different recipient history.
+Open http://127.0.0.1:4173 and start the synthetic demo. Review each line of the SBI notice, compare its evidence revision with the prior submission and select the items to include. Prepare and download the text reply. Record a simulated submission and receipt. Switch to LIC to see the same family evidence against a different recipient history.
 
 ## Execution and retention
 The local server keeps up to 128 independent cookie sessions in memory. A session expires after one hour. Expired entries are pruned on API access. Guest state clears on restart. Optional encrypted synthetic workspace storage is explained in operations.md. Reset invalidates the prior session cookie. The service accepts bounded JSON up to 8192 bytes. The bundled source texts and events are fictional. The browser may retain downloaded copies after a reset. Delete downloads directly. The server has no document upload or transfer facility.
@@ -26,3 +26,5 @@ Run `node ocr.mjs` to inspect the bundled original English training image. If Te
 
 
 The [local judge brief](judge.md), [acceptance matrix](delivery.md), and [operations guide](operations.md) list launch and verification commands.
+
+The default India judge case uses SBI and LIC. The older California case is kept separate for existing persisted workspaces. Run node benchmark-india.mjs for the India v2 benchmark and node benchmark.mjs for the preserved historical v1 benchmark.
