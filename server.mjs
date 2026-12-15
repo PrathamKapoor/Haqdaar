@@ -78,7 +78,8 @@ const server=http.createServer(async(req,res)=>{
   try{
     const path=req.url.split('?')[0];
     if(storageFault && path.startsWith('/api/')) return send(503,{error:'Local state unavailable. Check storage and restart.'});
-    const expectedHost=publicOrigin?.host??'127.0.0.1:'+server.address().port;
+    const forwardedHost=req.headers['x-forwarded-host'];
+    const expectedHost=publicOrigin?.host??(process.env.VERCEL==='1' && typeof forwardedHost==='string'?forwardedHost:'127.0.0.1:'+server.address().port);
     if(req.headers.host!==expectedHost) return send(403,{error:'Host mismatch'});
     if(req.method==='GET' && Object.hasOwn(files,path)){
       const [file,type]=files[path];
@@ -172,4 +173,4 @@ const server=http.createServer(async(req,res)=>{
     send(200,result);
   }catch(error){send(error.status??(error instanceof SyntaxError?400:500),{error:error.status?error.message:'Unable to process request'});}
 });
-server.listen(Number(process.env.PORT??4173),'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port));
+server.listen(Number(process.env.PORT??4173),process.env.VERCEL==='1'?'0.0.0.0':'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port));
